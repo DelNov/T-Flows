@@ -1,0 +1,96 @@
+#----------------------------------------------------------------------------
+# GABLS1: LES intercomparison of stable atmospheric boundary layer
+# (Beare et al., Boundary-Layer Meteorology 118, pp. 247-272, 2006)
+#
+# Geostrophic wind of 8 m/s, Coriolis parameter 1.39e-4 1/s (73 deg N),
+# initial potential temperature of 265 K up to 100 m and 0.01 K/m above,
+# surface cooling 0.25 K/h, roughness length 0.1 m, 9 hours of simulation.
+# Statistics are usually averaged over the last (ninth) hour.
+#
+# User functions (User_Mod) set initial conditions with perturbations,
+# surface cooling, damping layer above 300 m and write horizontally averaged
+# profiles (gabls-ts??????-prof.dat) and surface time series
+# (gabls-surface.dat).  Compile with: make DIR_CASE=path_to_this_directory
+#
+# Temperature values in this file are actual temperatures (in Kelvins), but
+# reference height is at the ground, where they are equal to potential.
+# Time step is for 6.25 m resolution (65 nodes per direction in gabls.dom);
+# for 12.5 m, double it and halve the number of time steps.
+#----------------------------------------------------------------------------
+  PROBLEM_NAME            gabls
+  HEAT_TRANSFER           yes
+
+  GRAVITATIONAL_VECTOR    0.0  0.0  -9.81
+  BUOYANCY                thermal
+  REFERENCE_TEMPERATURE   263.5
+  VOLUME_EXPANSION_COEFFICIENT  3.7951e-3   # 1 / 263.5
+
+  POTENTIAL_TEMPERATURE                     yes
+  POTENTIAL_TEMPERATURE_REFERENCE_HEIGHT    0.0
+  POTENTIAL_TEMPERATURE_BACKGROUND_PROFILE  background.dat
+
+  CORIOLIS_PARAMETER      1.39e-4
+  GEOSTROPHIC_WIND        8.0  0.0  0.0
+
+  TIME_STEP                    0.25
+  NUMBER_OF_TIME_STEPS    129600
+  RESULTS_SAVE_INTERVAL     2400     # each 10 minutes
+  BACKUP_SAVE_INTERVAL     14400     # each hour
+  SAVE_RESULTS_AT_BOUNDARIES  no
+
+#----------------------------------------
+# Dry air at about 265 K in SI units
+#----------------------------------------
+  MASS_DENSITY                1.32
+  DYNAMIC_VISCOSITY           1.69e-5
+  THERMAL_CONDUCTIVITY        2.35e-2
+  HEAT_CAPACITY            1004.5
+
+#----------------------------------------
+# Turbulence and surface layer
+#----------------------------------------
+  TURBULENCE_MODEL        les_smagorinsky
+  SMAGORINSKY_CONSTANT    0.17
+  MONIN_OBUKOV            yes
+  ROUGH_WALLS             yes
+
+#----------------------------------------
+# Numerical parameters
+#----------------------------------------
+  PRESSURE_MOMENTUM_COUPLING           piso
+  SIMPLE_UNDERRELAXATION_FOR_MOMENTUM  1.0
+  SIMPLE_UNDERRELAXATION_FOR_PRESSURE  1.0
+  SIMPLE_UNDERRELAXATION_FOR_ENERGY    1.0
+  MIN_SIMPLE_ITERATIONS                2
+  MAX_SIMPLE_ITERATIONS                3
+  TOLERANCE_FOR_SIMPLE_ALGORITHM       1.e-4
+
+  TIME_INTEGRATION_SCHEME              parabolic
+  ADVECTION_SCHEME_FOR_MOMENTUM        central
+  ADVECTION_SCHEME_FOR_ENERGY          smart
+
+  PRECONDITIONER_FOR_SYSTEM_MATRIX   incomplete_cholesky
+  TOLERANCE_FOR_MOMENTUM_SOLVER      1.e-6
+  TOLERANCE_FOR_PRESSURE_SOLVER      1.e-6
+  TOLERANCE_FOR_ENERGY_SOLVER        1.e-6
+  MAX_ITERATIONS_FOR_PRESSURE_SOLVER 200
+
+#--------------------
+# Initial conditions (overwritten in User_Mod_Initialize_Variables)
+#--------------------
+  INITIAL_CONDITION
+    VARIABLES           u     v     w     t
+    VALUES              8.0   0.0   0.0   265.0
+
+#---------------------
+# Boundary conditions (ground temperature changed in User_Mod)
+#---------------------
+  BOUNDARY_CONDITION    ground
+    TYPE                wall
+    VARIABLES           u     v     w     t      z_o
+    VALUES              0.0   0.0   0.0   265.0  0.1
+
+  BOUNDARY_CONDITION    top
+    TYPE                symmetry
+    VARIABLES           u     v     w     t
+    VALUES              8.0   0.0   0.0   268.0

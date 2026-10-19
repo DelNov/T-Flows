@@ -18,7 +18,7 @@
   type(Grid_Type),  pointer :: Grid
   type(Var_Type),   pointer :: u, v, w, t
   integer                   :: c
-  real                      :: cs, lf, u_tau, nc2, u_tan, nu
+  real                      :: cs, lf, u_tau, nc2, u_tan, nu, l_mix
 !==============================================================================!
 
   ! Take aliases
@@ -46,6 +46,20 @@
       ! wall, the tangential velocity component is dominant and that the
       ! magnitude of velocity is close to tangential component.
       u_tan = sqrt(u % n(c)**2 + v % n(c)**2 + w % n(c)**2)
+
+      ! Atmospheric flows: rough walls at very high Reynolds numbers,
+      ! where Van Driest damping is meaningless.  Instead, the length
+      ! scale is matched to the one in the surface layer, kappa * z,
+      ! following Mason and Thomson (J. Fluid Mech. 242, 1992)
+      if(Flow % potential_temperature) then
+        l_mix = 1.0 / sqrt(  1.0 / (Turb % c_smag * lf)**2              &
+                           + 1.0 / (Turb % kappa * Grid % wall_dist(c)  &
+                                    + TINY)**2)
+        Turb % vis_t(c) = Flow % density(c)  &
+                        * (l_mix*l_mix)      &
+                        * Flow % shear(c)
+        cycle
+      end if
 
       ! Calculate u_tau, y+ and perform Van Driest damping
       u_tau = (u_tan/A_POW * (nu/Grid % wall_dist(c))**B_POW)   &

@@ -1,0 +1,44 @@
+#------------------------------------------------------------------------------
+#  GABLS1 domain: 400 x 400 x 400 m, periodic in horizontal directions.
+#  Number of nodes per direction (65) gives 64 cells, 6.25 m resolution.
+#  For 12.5 m resolution, use 33, and for 3.125 m 129.
+#------------------------------------------------------------------------------
+#  Nodes (cells), boundary cells and sides
+  300000 20000 900000
+#  Points
+8
+  1     0.0     0.0     0.0
+  2   400.0     0.0     0.0
+  3     0.0   400.0     0.0
+  4   400.0   400.0     0.0
+  5     0.0     0.0   400.0
+  6   400.0     0.0   400.0
+  7     0.0   400.0   400.0
+  8   400.0   400.0   400.0
+#  Blocks
+1
+  1   65     65     65
+      1.0    1.0    1.0
+      1  2  3  4  5  6  7  8
+# Lines
+   0
+# Surfaces
+   0
+#  Boundary conditions
+ 2
+   1  Kmin
+      1  ground
+   2  Kmax
+      1  top
+#  Periodic boundaries
+  2
+    1  1  2  6  5
+       3  4  8  7
+    1  1  3  7  5
+       2  4  8  6
+#  Copy boundaries
+   0
+# Refinement
+   0
+# Smoothing
+   0

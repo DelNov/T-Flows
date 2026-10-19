@@ -62,6 +62,7 @@
   real                       :: ui_i_f, ui_j_f, ui_k_f, uj_i_f, uk_i_f
   real                       :: grav_i, p_drop_i
   real                       :: ui_si, ui_di
+  real                       :: g_mag, k_x, k_y, k_z, du, dv, dw, f_c
   real, contiguous,  pointer :: cross(:)
 !------------------------[Avoid unused parent warning]-------------------------!
   Unused(Process)
@@ -347,6 +348,26 @@
     do c = Cells_In_Domain()
       fi(c) = fi(c) + cell_fi(c) * Grid % vol(c)
     end do
+
+    !---------------------------------------------------!
+    !   Coriolis force with geostrophic pressure        !
+    !   gradient: -rho f k x (u - u_g), k is vertical   !
+    !---------------------------------------------------!
+    if(abs(Flow % f_cor) > TINY) then
+      g_mag = sqrt(Flow % grav_x**2 + Flow % grav_y**2 + Flow % grav_z**2)
+      k_x = -Flow % grav_x / g_mag
+      k_y = -Flow % grav_y / g_mag
+      k_z = -Flow % grav_z / g_mag
+      do c = Cells_In_Domain()
+        du = Flow % u % n(c) - Flow % ug
+        dv = Flow % v % n(c) - Flow % vg
+        dw = Flow % w % n(c) - Flow % wg
+        if(i .eq. 1) f_c = k_y * dw - k_z * dv
+        if(i .eq. 2) f_c = k_z * du - k_x * dw
+        if(i .eq. 3) f_c = k_x * dv - k_y * du
+        fi(c) = fi(c) - Flow % density(c) * Flow % f_cor * f_c * Grid % vol(c)
+      end do
+    end if
 
     !----------------------------------------!
     !   All other terms defined by the user  !

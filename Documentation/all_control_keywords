@@ -110,9 +110,11 @@
 ------------------------------------------------------------------------------------------------------------------------
   ANGULAR_VELOCITY_VECTOR                  |         0.0,  0.0,  0.0       |   any triplet of real numbers
   BUOYANCY                                 |         none                  |   thermal density
+  CORIOLIS_PARAMETER                       |         0.0                   |   f = 2 Omega sin(latitude) [1/s], about vertical (-gravity)
   DYNAMIC_VISCOSITY                        |         0.01                  |   physical property, any real number
   EXTRAPOLATE_TEMPERATURE_EXP              |         no                    |   yes
   GRAVITATIONAL_VECTOR                     |         0.0,  0.0,  0.0       |   any triplet of real numbers
+  GEOSTROPHIC_WIND                         |         0.0,  0.0,  0.0       |   triplet [m/s], used with CORIOLIS_PARAMETER
   HEAT_CAPACITY                            |         1.0                   |   any real number
   HEAT_TRANSFER                            |         no                    |   yes
   HYBRID_LES_RANS_SWITCH                   |         switch_distance       |   switch_velocity
@@ -121,6 +123,7 @@
   MASS_DENSITY                             |         1.0                   |   physical property
   VOLUME_FLOW_RATES                        |         0.0,  0.0,  0.0       |   any triplet of real numbers
   MASS_TRANSFER_MODEL                      |         none                  |   temperature_gradients, lee
+  MONIN_OBUKOV                             |         no                    |   yes (Businger-Dyer surface layer with POTENTIAL_TEMPERATURE)
   MAX_PARTICLES                            |         0                     |   any number >= 0
   NUMBER_OF_DOMAINS                        |         1                     |   from 1 to 4
   NUMBER_OF_PHASES                         |         1                     |   2

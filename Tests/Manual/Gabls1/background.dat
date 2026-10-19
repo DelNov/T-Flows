@@ -1,0 +1,8 @@
+# Background profile of actual temperature for GABLS1: initial potential
+# temperature (265 K up to 100 m, 0.01 K/m above) converted to actual
+# temperature with T = theta - g/cp z (reference height is zero)
+# Number of points, then: height [m]  temperature [K]
+3
+    0.0  265.000000
+  100.0  264.023395
+  400.0  264.093579

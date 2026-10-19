@@ -180,6 +180,8 @@
       procedure :: Turbulent_Heat_Flux_Model
       procedure :: Turbulent_Scalar_Flux_Model
       procedure :: Gravitational_Vector
+      procedure :: Coriolis_Parameter
+      procedure :: Geostrophic_Wind
       procedure :: Volume_Flow_Rates
       procedure :: Pressure_Drops
       procedure :: Point_For_Monitoring_Planes
@@ -402,6 +404,8 @@
     ! Other environmental conditions
 #   include "Control_Mod/Physics/Bulk_Velocities.f90"
 #   include "Control_Mod/Physics/Gravitational_Vector.f90"
+#   include "Control_Mod/Physics/Coriolis_Parameter.f90"
+#   include "Control_Mod/Physics/Geostrophic_Wind.f90"
 #   include "Control_Mod/Physics/Pressure_Drops.f90"
 #   include "Control_Mod/Physics/Point_For_Monitoring_Planes.f90"
 #   include "Control_Mod/Physics/Potential_Initialization.f90"

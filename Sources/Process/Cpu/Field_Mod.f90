@@ -237,6 +237,13 @@
     ! Angular velocity
     real :: omega_x, omega_y, omega_z
 
+    ! Coriolis force for atmospheric flows (f-plane): -rho f k x (u - u_g),
+    ! with k the vertical unit vector (opposite to gravity), f Coriolis
+    ! parameter and u_g geostrophic wind, which defines large-scale
+    ! pressure gradient in balance with Coriolis force
+    real :: f_cor          !! Coriolis parameter [1/s]
+    real :: ug, vg, wg     !! geostrophic wind [m/s]
+
     ! For volume balance reporting
     integer :: fuvbr
 

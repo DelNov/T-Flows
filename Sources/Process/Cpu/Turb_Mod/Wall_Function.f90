@@ -18,6 +18,8 @@
   integer                   :: it
   real                      :: a_mol, g_beta, d_t, t_c, y_x, th_x, th_log
   real                      :: g_nor, g_tan, con_nat, xi, w_nat
+  real                      :: u_star, t_star, r_h, z_w
+  logical                   :: most_bd
 !------------------------------[Local parameters]------------------------------!
   real, parameter           :: A_POW = 8.3
   real, parameter           :: B_POW = 1.0/7.0
@@ -34,6 +36,13 @@
   kin  => Turb % kin
   call Flow % Alias_Momentum(u, v, w)
   call Flow % Alias_Energy  (t)
+
+  ! Surface layer of atmosphere: Monin-Obukhov similarity with Businger-
+  ! Dyer relations, for potential temperature (in Kelvins) only.  Otherwise,
+  ! the Monin-Obukov functions below, which assume temperature in Celsius
+  most_bd = Flow % heat_transfer          .and.  &
+            Flow % potential_temperature  .and.  &
+            Turb % monin_obukov
 
   !-------------------!
   !   Wall function   !
@@ -69,6 +78,44 @@
         u_tan = Flow % U_Tan(s)
 
         nu = Flow % viscosity(c1) / Flow % density(c1)
+
+        !----------------------------------------------------------!
+        !   Atmospheric surface layer: wall viscosity and conduc-  !
+        !   tivity are set so that fluxes over the wall face equal  !
+        !   u'w' = -u_star^2 and w't' = -u_star t_star from MOST    !
+        !----------------------------------------------------------!
+        if(most_bd) then
+          z_w = Grid % wall_dist(c1)
+          z_o = max(Turb % z_o(c2), NANO)
+
+          call Turb % Most_Surface_Layer(abs(u_tan),                      &
+                                         t % n(c1) - t % n(c2),           &
+                                         z_w, z_o, z_o,                   &
+                                         abs(Flow % beta)                 &
+                                         * sqrt(  Flow % grav_x**2        &
+                                                + Flow % grav_y**2        &
+                                                + Flow % grav_z**2),      &
+                                         u_star, t_star, r_h)
+
+          Turb % y_plus(c1) = z_w * u_star / kin_vis
+
+          ! Shear stress: vis_w * u_tan / z_w = rho * u_star^2
+          Turb % vis_w(c1) = max(Flow % viscosity(c1),                   &
+                                 Flow % density(c1) * u_star**2 * z_w    &
+                                 / max(abs(u_tan), 1.0e-3))
+
+          ! Heat flux: con_w * (t_wall - t) / z_w = rho cp u_star t_star
+          Turb % con_w(c1) = max(Flow % conductivity(c1),                 &
+                                 Flow % density(c1) * Flow % capacity(c1) &
+                                 * Turb % kappa * u_star * z_w / r_h)
+
+          if(Flow % n_scalars > 0) then
+            Turb % diff_w(c1) = max(kin_vis / Flow % Schmidt_Numb(c1),    &
+                                    Turb % kappa * u_star * z_w / r_h)
+          end if
+
+          cycle
+        end if
 
         ! Calculate u_tau for smooth wall
         if(Turb % model == K_EPS .or. Turb % model == K_EPS_ZETA_F .or. &

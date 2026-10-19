@@ -90,6 +90,17 @@
   call Control % Gravitational_Vector(Flow % grav_x,  &
                                       Flow % grav_y,  &
                                       Flow % grav_z, .true.)
+  call Control % Coriolis_Parameter(Flow % f_cor, .true.)
+  call Control % Geostrophic_Wind  (Flow % ug, Flow % vg, Flow % wg, .true.)
+  if(abs(Flow % f_cor) > TINY .and.                               &
+     Math % Approx_Real(Flow % grav_x**2 + Flow % grav_y**2       &
+                                         + Flow % grav_z**2, 0.0)) then
+    call Message % Error(60,                                              &
+                 'Coriolis parameter is specified, but gravitational '//  &
+                 'vector, which defines the vertical, is zero.  Define '//&
+                 'GRAVITATIONAL_VECTOR. \n Exiting!',                     &
+                 file=__FILE__, line=__LINE__, one_proc=.true.)
+  end if
   call Control % Buoyancy(name, .true.)
   select case(name)
     case('NONE')
