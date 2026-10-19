@@ -405,6 +405,18 @@
       endif
     end if
 
+    !-----------------------------------------------------!
+    !   Turn actual temperatures from initial condition   !
+    !   to potential ones (boundaries are already done)   !
+    !-----------------------------------------------------!
+    if(Flow % heat_transfer .and. Flow % potential_temperature) then
+      do c = Cells_In_Domain_And_Buffers()
+        t % n(c)  = t % n(c)  + Flow % Pot_Temp_Shift(c)
+        t % o(c)  = t % o(c)  + Flow % Pot_Temp_Shift(c)
+        t % oo(c) = t % oo(c) + Flow % Pot_Temp_Shift(c)
+      end do
+    end if
+
   end if
 
   !--------------------------------!

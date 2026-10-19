@@ -133,6 +133,9 @@
   PHASE_CONDUCTIVITIES                     |         1.0,  1.0             |   thermal conductivities for two phases
   POINT_FOR_MONITORING_PLANES              |         0.0,  0.0,  0.0       |   see MONITORING_POINT above
   POTENTIAL_INITIALIZATION                 |         no                    |   yes
+  POTENTIAL_TEMPERATURE                    |         no                    |   yes (t is theta; control file values are actual T)
+  POTENTIAL_TEMPERATURE_BACKGROUND_PROFILE |         none                  |   file with: n_points, then n lines of: height [m]  T [K]
+  POTENTIAL_TEMPERATURE_REFERENCE_HEIGHT   |         0.0                   |   height [m] at which theta equals T
   PRESSURE_DROPS                           |         0.0,  0.0,  0.0       |   any triplet of real numbers
   REFERENCE_DENSITY                        |         0.0                   |   real number > 0.0
   REFERENCE_TEMPERATURE                    |         0.0                   |   real number > 0.0

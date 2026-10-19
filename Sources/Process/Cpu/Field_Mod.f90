@@ -149,6 +149,19 @@
     real :: t_ref  !! reference temperature used for buoyancy terms [K]
     real :: beta   !! volume expansion coefficient [1/K]
 
+    ! Potential temperature for atmospheric flows.  If engaged, variable
+    ! "t" holds potential temperature theta = T + (g/cp) * (h - h_ref),
+    ! while values in control file (initial and boundary) are actual T
+    logical :: potential_temperature  !! true if t is potential temperature
+    real    :: pot_temp_h_ref         !! height where theta equals T [m]
+
+    ! Background profile of potential temperature, function of height only.
+    ! If given, buoyancy is computed from the deviation from it, so that
+    ! pressure does not have to carry the hydrostatic part of stratification
+    logical           :: pot_temp_back       !! true if background is used
+    character(SL)     :: pot_temp_back_file  !! file with background profile
+    real, allocatable :: t_back(:)           !! background potential temp. [K]
+
     ! Exponential extrapolation of temperature to the walls
     logical :: exp_temp_wall
 
@@ -268,6 +281,8 @@
       procedure :: Calculate_Bulk_Fluxes
       procedure :: Compute_Wall_Distance       ! see: Potential_Initialization
       procedure :: Potential_Initialisation    ! see: Compute_Wall_Distance
+      procedure :: Pot_Temp_Background
+      procedure :: Pot_Temp_Shift
       procedure :: Prandtl_Numb
       procedure :: Schmidt_Numb
       procedure :: U_Tan
@@ -287,6 +302,11 @@
   integer, parameter :: NO_MASS_TRANSFER      = 60037
   integer, parameter :: TEMPERATURE_GRADIENTS = 60041
   integer, parameter :: LEE                   = 60077
+
+  ! Specific heat of dry air at constant pressure, used to relate potential
+  ! and actual temperatures.  It is a constant, not a cell property, to have
+  ! the same relation in all domains coupled by conjugate heat transfer
+  real, parameter :: CP_DRY_AIR = 1004.5  ! [J/kg/K]
 
   contains
 
@@ -329,6 +349,8 @@
 #   include "Field_Mod/Utilities/Calculate_Bulk_Fluxes.f90"
 #   include "Field_Mod/Utilities/Calculate_Shear_And_Vorticity.f90"
 #   include "Field_Mod/Utilities/Potential_Initialization.f90"
+#   include "Field_Mod/Utilities/Pot_Temp_Background.f90"
+#   include "Field_Mod/Utilities/Pot_Temp_Shift.f90"
 #   include "Field_Mod/Utilities/Prandtl_Numb.f90"
 #   include "Field_Mod/Utilities/Schmidt_Numb.f90"
 #   include "Field_Mod/Utilities/U_Tan.f90"

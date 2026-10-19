@@ -123,6 +123,34 @@
   Flow % scalars_in_residual = (name .ne. 'NO')
   call Control % Extrapolate_Temperature_Exp (Flow % exp_temp_wall, .true.)
 
+  !--------------------------------------------------!
+  !   Potential temperature (for atmospheric flows)  !
+  !--------------------------------------------------!
+  call Control % Potential_Temperature(Flow % potential_temperature,  &
+                                       Flow % pot_temp_h_ref,         &
+                                       Flow % pot_temp_back_file, .true.)
+  if(Flow % potential_temperature) then
+    if(.not. Flow % heat_transfer) then
+      call Message % Error(60,                                              &
+                   'Potential temperature is engaged, but heat transfer ' //&
+                   'is not.  Set HEAT_TRANSFER to yes. \n Exiting!',        &
+                   file=__FILE__, line=__LINE__, one_proc=.true.)
+    end if
+    if(Math % Approx_Real(Flow % grav_x**2 + Flow % grav_y**2   &
+                                           + Flow % grav_z**2, 0.0)) then
+      call Message % Error(60,                                              &
+                   'Potential temperature is engaged, but gravitational ' //&
+                   'vector is zero.  Define GRAVITATIONAL_VECTOR. '       //&
+                   '\n Exiting!',                                           &
+                   file=__FILE__, line=__LINE__, one_proc=.true.)
+    end if
+    if(First_Proc()) then
+      print '(a)',       ' # NOTE! Temperature is potential temperature;'
+      print '(a)',       ' #       control file values are actual temperature'
+      print '(a,es12.5)',' #       reference height [m]:', Flow % pot_temp_h_ref
+    end if
+  end if
+
   !---------------------------!
   !                           !
   !   Related to turbulence   !

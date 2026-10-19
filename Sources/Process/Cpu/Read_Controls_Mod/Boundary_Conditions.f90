@@ -813,6 +813,18 @@
     print *, '# Found ', Turb_Planes % n_planes, ' turbulent planes'
   end if
 
+  !-------------------------------------------------------------!
+  !   Turn actual temperatures from control file to potential   !
+  !   ones.  (Read every time, also on restart, hence always)   !
+  !-------------------------------------------------------------!
+  if(Flow % heat_transfer .and. Flow % potential_temperature) then
+    do bc = Boundary_Regions()
+      do c = Cells_In_Region(bc)
+        t % b(c) = t % b(c) + Flow % Pot_Temp_Shift(c)
+      end do
+    end do
+  end if
+
   !---------------------------------------!
   !                                       !
   !                                       !

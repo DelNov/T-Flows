@@ -13,7 +13,7 @@
   type(Grid_Type),   pointer :: Grid
   type(Var_Type),    pointer :: t
   integer                    :: c, c1, c2, s
-  real                       :: xic1, xic2, temp_f
+  real                       :: xic1, xic2, temp_f, t_ref_f
   real,              pointer :: grav_i
   real, contiguous,  pointer :: xic(:), xif(:), si(:), dxi(:)
   real, contiguous,  pointer :: cell_fi(:), face_fi(:)
@@ -79,7 +79,17 @@
 
       ! Transform density into one assumed by Boussinesq
       ! Units: kg/m^3 * K * 1/K = kg/m^3
-      dens_f(s) = dens_f(s) * (Flow % t_ref - temp_f) * Flow % beta
+      if(Flow % pot_temp_back) then
+
+        ! Deviation from background profile of potential temperature,
+        ! interpolated the same way, so that it vanishes exactly when
+        ! the temperature field coincides with the background
+        t_ref_f =        Grid % fw(s)  * Flow % t_back(c1)  &
+                + (1.0 - Grid % fw(s)) * Flow % t_back(c2)
+        dens_f(s) = dens_f(s) * (t_ref_f - temp_f) * Flow % beta
+      else
+        dens_f(s) = dens_f(s) * (Flow % t_ref - temp_f) * Flow % beta
+      end if
     end do
 
   !---------------------------------------------------------------------!

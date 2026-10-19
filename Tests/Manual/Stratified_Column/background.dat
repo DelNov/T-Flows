@@ -1,0 +1,5 @@
+# Background profile of actual temperature
+# Number of points, then: height [m]  temperature [K]
+2
+    0.0  273.15
+  600.0  273.15

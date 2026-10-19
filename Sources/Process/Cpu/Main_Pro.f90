@@ -138,6 +138,7 @@
     call Read_Control % Physical_Properties(Flow(d), Vof(d), Swarm(d))
     call Read_Control % Boundary_Conditions(Flow(d), Turb(d), Vof(d),   &
                                             Turb_Planes(d))
+    call Flow(d) % Pot_Temp_Background()
   end do
 
   ! Create interfaces

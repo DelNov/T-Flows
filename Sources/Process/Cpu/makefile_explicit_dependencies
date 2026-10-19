@@ -138,6 +138,8 @@ Field_Mod/Utilities/Report_Vol_Balance_Start.f90 \
 Field_Mod/Utilities/Report_Vol_Balance.f90 \
 Field_Mod/Utilities/Prandtl_Numb.f90 \
 Field_Mod/Utilities/Potential_Initialization.f90 \
+Field_Mod/Utilities/Pot_Temp_Background.f90 \
+Field_Mod/Utilities/Pot_Temp_Shift.f90 \
 Field_Mod/Utilities/Compute_Wall_Distance.f90 \
 Field_Mod/Utilities/Calculate_Shear_And_Vorticity.f90 \
 Field_Mod/Utilities/Calculate_Courant_In_Cells.f90 \
@@ -254,6 +256,8 @@ Field_Mod/Utilities/Report_Vol_Balance_Start.f90 \
 Field_Mod/Utilities/Report_Vol_Balance.f90 \
 Field_Mod/Utilities/Prandtl_Numb.f90 \
 Field_Mod/Utilities/Potential_Initialization.f90 \
+Field_Mod/Utilities/Pot_Temp_Background.f90 \
+Field_Mod/Utilities/Pot_Temp_Shift.f90 \
 Field_Mod/Utilities/Compute_Wall_Distance.f90 \
 Field_Mod/Utilities/Calculate_Shear_And_Vorticity.f90 \
 Field_Mod/Utilities/Calculate_Courant_In_Cells.f90 \
@@ -599,6 +603,7 @@ $(DIR_SHARED)/Control_Mod/Physics/Saturation_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Roughness_Coefficient.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Rough_Walls.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Temperature.f90 \
+$(DIR_SHARED)/Control_Mod/Physics/Potential_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Density.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Pressure_Drops.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Potential_Initialization.f90 \
@@ -986,6 +991,7 @@ $(DIR_SHARED)/Control_Mod/Physics/Saturation_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Roughness_Coefficient.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Rough_Walls.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Temperature.f90 \
+$(DIR_SHARED)/Control_Mod/Physics/Potential_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Density.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Pressure_Drops.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Potential_Initialization.f90 \
@@ -1458,6 +1464,8 @@ Field_Mod/Utilities/Report_Vol_Balance_Start.f90 \
 Field_Mod/Utilities/Report_Vol_Balance.f90 \
 Field_Mod/Utilities/Prandtl_Numb.f90 \
 Field_Mod/Utilities/Potential_Initialization.f90 \
+Field_Mod/Utilities/Pot_Temp_Background.f90 \
+Field_Mod/Utilities/Pot_Temp_Shift.f90 \
 Field_Mod/Utilities/Compute_Wall_Distance.f90 \
 Field_Mod/Utilities/Calculate_Shear_And_Vorticity.f90 \
 Field_Mod/Utilities/Calculate_Courant_In_Cells.f90 \
@@ -1499,6 +1507,8 @@ Field_Mod/Utilities/Report_Vol_Balance_Start.f90 \
 Field_Mod/Utilities/Report_Vol_Balance.f90 \
 Field_Mod/Utilities/Prandtl_Numb.f90 \
 Field_Mod/Utilities/Potential_Initialization.f90 \
+Field_Mod/Utilities/Pot_Temp_Background.f90 \
+Field_Mod/Utilities/Pot_Temp_Shift.f90 \
 Field_Mod/Utilities/Compute_Wall_Distance.f90 \
 Field_Mod/Utilities/Calculate_Shear_And_Vorticity.f90 \
 Field_Mod/Utilities/Calculate_Courant_In_Cells.f90 \
@@ -1784,6 +1794,8 @@ Field_Mod/Utilities/Report_Vol_Balance_Start.f90 \
 Field_Mod/Utilities/Report_Vol_Balance.f90 \
 Field_Mod/Utilities/Prandtl_Numb.f90 \
 Field_Mod/Utilities/Potential_Initialization.f90 \
+Field_Mod/Utilities/Pot_Temp_Background.f90 \
+Field_Mod/Utilities/Pot_Temp_Shift.f90 \
 Field_Mod/Utilities/Compute_Wall_Distance.f90 \
 Field_Mod/Utilities/Calculate_Shear_And_Vorticity.f90 \
 Field_Mod/Utilities/Calculate_Courant_In_Cells.f90 \
@@ -1850,6 +1862,8 @@ Field_Mod/Utilities/Report_Vol_Balance_Start.f90 \
 Field_Mod/Utilities/Report_Vol_Balance.f90 \
 Field_Mod/Utilities/Prandtl_Numb.f90 \
 Field_Mod/Utilities/Potential_Initialization.f90 \
+Field_Mod/Utilities/Pot_Temp_Background.f90 \
+Field_Mod/Utilities/Pot_Temp_Shift.f90 \
 Field_Mod/Utilities/Compute_Wall_Distance.f90 \
 Field_Mod/Utilities/Calculate_Shear_And_Vorticity.f90 \
 Field_Mod/Utilities/Calculate_Courant_In_Cells.f90 \
@@ -2044,6 +2058,7 @@ $(DIR_SHARED)/Control_Mod/Physics/Saturation_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Roughness_Coefficient.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Rough_Walls.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Temperature.f90 \
+$(DIR_SHARED)/Control_Mod/Physics/Potential_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Density.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Pressure_Drops.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Potential_Initialization.f90 \
@@ -2343,6 +2358,7 @@ $(DIR_SHARED)/Control_Mod/Physics/Saturation_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Roughness_Coefficient.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Rough_Walls.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Temperature.f90 \
+$(DIR_SHARED)/Control_Mod/Physics/Potential_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Density.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Pressure_Drops.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Potential_Initialization.f90 \
@@ -2880,6 +2896,7 @@ $(DIR_SHARED)/Control_Mod/Physics/Saturation_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Roughness_Coefficient.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Rough_Walls.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Temperature.f90 \
+$(DIR_SHARED)/Control_Mod/Physics/Potential_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Density.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Pressure_Drops.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Potential_Initialization.f90 \

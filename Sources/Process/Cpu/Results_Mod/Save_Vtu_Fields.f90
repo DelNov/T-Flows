@@ -517,10 +517,25 @@
     !   Temperature   !
     !-----------------!
     if(Flow % heat_transfer) then
-      str_var = Results % Var_Name("Temperature","[K]", units)
-      call Results % Save_Vtu_Scalar_Real(trim(str_var), plot_inside,   &
-                                          Flow % t % n(c_f:c_l),        &
-                                          f8, f9, data_offset, run)
+      if(Flow % potential_temperature) then
+        str_var = Results % Var_Name("Potential Temperature","[K]", units)
+        call Results % Save_Vtu_Scalar_Real(trim(str_var), plot_inside,   &
+                                            Flow % t % n(c_f:c_l),        &
+                                            f8, f9, data_offset, run)
+        phi_save(:) = 0.0
+        do c1 = c_f, c_l
+          phi_save(c1) = Flow % t % n(c1) - Flow % Pot_Temp_Shift(c1)
+        end do
+        str_var = Results % Var_Name("Temperature","[K]", units)
+        call Results % Save_Vtu_Scalar_Real(trim(str_var), plot_inside,   &
+                                            phi_save(c_f:c_l),            &
+                                            f8, f9, data_offset, run)
+      else
+        str_var = Results % Var_Name("Temperature","[K]", units)
+        call Results % Save_Vtu_Scalar_Real(trim(str_var), plot_inside,   &
+                                            Flow % t % n(c_f:c_l),        &
+                                            f8, f9, data_offset, run)
+      end if
       save_01(:) = 0.0
       save_02(:) = 0.0
       save_03(:) = 0.0
@@ -830,10 +845,26 @@
                                             save_06(c_f:c_l),             &
                                             f8, f9, data_offset, run)
       if(Flow % heat_transfer) then
-        str_var = Results % Var_Name("Mean Temperature","[K]", units)
-        call Results % Save_Vtu_Scalar_Real(trim(str_var), plot_inside,   &
-                                            Turb % t_mean(c_f:c_l),       &
-                                            f8, f9, data_offset, run)
+        if(Flow % potential_temperature) then
+          str_var = Results % Var_Name("Mean Potential Temperature","[K]",  &
+                                       units)
+          call Results % Save_Vtu_Scalar_Real(trim(str_var), plot_inside,   &
+                                              Turb % t_mean(c_f:c_l),       &
+                                              f8, f9, data_offset, run)
+          phi_save(:) = 0.0
+          do c1 = c_f, c_l
+            phi_save(c1) = Turb % t_mean(c1) - Flow % Pot_Temp_Shift(c1)
+          end do
+          str_var = Results % Var_Name("Mean Temperature","[K]", units)
+          call Results % Save_Vtu_Scalar_Real(trim(str_var), plot_inside,   &
+                                              phi_save(c_f:c_l),            &
+                                              f8, f9, data_offset, run)
+        else
+          str_var = Results % Var_Name("Mean Temperature","[K]", units)
+          call Results % Save_Vtu_Scalar_Real(trim(str_var), plot_inside,   &
+                                              Turb % t_mean(c_f:c_l),       &
+                                              f8, f9, data_offset, run)
+        end if
         phi_save(:) = 0.0
         save_01(:) = 0.0
         save_02(:) = 0.0

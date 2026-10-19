@@ -1,0 +1,62 @@
+#----------------------------------------------------------------------------
+# Quiescent, stably stratified atmospheric column (200 x 200 x 600 m),
+# periodic in horizontal directions.  Air at rest must remain at rest.
+#
+# Actual temperature is uniform (273.15 K), hence potential temperature
+# increases with height by g/cp ~ 9.77 K/km.  Values of temperature in this
+# file (initial and boundary conditions, background profile) are actual
+# temperatures; the code turns them into potential ones.
+#
+# Check: "Velocity" in results should remain zero.  Without background
+# profile (comment POTENTIAL_TEMPERATURE_BACKGROUND_PROFILE out) spurious
+# velocities appear in cells next to the ground and the top.
+#----------------------------------------------------------------------------
+  PROBLEM_NAME            col
+  HEAT_TRANSFER           yes
+
+  GRAVITATIONAL_VECTOR    0.0  0.0  -9.81
+  BUOYANCY                thermal
+  REFERENCE_TEMPERATURE   273.15
+  VOLUME_EXPANSION_COEFFICIENT  3.661e-3
+
+  POTENTIAL_TEMPERATURE                     yes
+  POTENTIAL_TEMPERATURE_REFERENCE_HEIGHT    0.0
+  POTENTIAL_TEMPERATURE_BACKGROUND_PROFILE  background.dat
+
+  TIME_STEP                  2.0
+  NUMBER_OF_TIME_STEPS     300
+  RESULTS_SAVE_INTERVAL    100
+  BACKUP_SAVE_INTERVAL     100
+  SAVE_INITIAL_CONDITION   yes
+
+#----------------------------------------
+# Dry air at 0 oC in SI units
+#----------------------------------------
+  MASS_DENSITY                1.29
+  DYNAMIC_VISCOSITY           1.72e-5
+  THERMAL_CONDUCTIVITY        2.43e-2
+  HEAT_CAPACITY            1004.5
+
+  TURBULENCE_MODEL       none
+
+  PRESSURE_MOMENTUM_COUPLING    simple
+  GRADIENT_METHOD_FOR_PRESSURE  gauss_theorem
+  SIMPLE_UNDERRELAXATION_FOR_MOMENTUM    0.6
+  SIMPLE_UNDERRELAXATION_FOR_PRESSURE    0.4
+  SIMPLE_UNDERRELAXATION_FOR_ENERGY      0.6
+  TOLERANCE_FOR_SIMPLE_ALGORITHM     1.e-4
+  MAX_SIMPLE_ITERATIONS              10
+
+  INITIAL_CONDITION
+    VARIABLES           u    v    w    t
+    VALUES              0.0  0.0  0.0  273.15
+
+  BOUNDARY_CONDITION    ground
+    TYPE                wall
+    VARIABLES           u     v     w     t
+    VALUES              0.0   0.0   0.0   273.15
+
+  BOUNDARY_CONDITION    top
+    TYPE                symmetry
+    VARIABLES           u     v     w     t
+    VALUES              0.0   0.0   0.0   273.15
