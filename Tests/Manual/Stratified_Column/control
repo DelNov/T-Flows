@@ -7,9 +7,12 @@
 # file (initial and boundary conditions, background profile) are actual
 # temperatures; the code turns them into potential ones.
 #
-# Check: "Velocity" in results should remain zero.  Without background
-# profile (comment POTENTIAL_TEMPERATURE_BACKGROUND_PROFILE out) spurious
-# velocities appear in cells next to the ground and the top.
+# Check: "Velocity" in results should remain zero.  With POTENTIAL_TEMPERATURE
+# engaged, BALANCED_PRESSURE_GRADIENT and GU_CORRECTION are yes by default,
+# and velocities remain at the level of convergence errors (~1e-4 m/s here,
+# ~1e-8 m/s with tight tolerances) even without the background profile.  With
+# BALANCED_PRESSURE_GRADIENT set to no and without the background profile,
+# spurious velocities of ~2 m/s develop next to the ground and the top.
 #----------------------------------------------------------------------------
   PROBLEM_NAME            col
   HEAT_TRANSFER           yes
@@ -40,7 +43,6 @@
   TURBULENCE_MODEL       none
 
   PRESSURE_MOMENTUM_COUPLING    simple
-  GRADIENT_METHOD_FOR_PRESSURE  gauss_theorem
   SIMPLE_UNDERRELAXATION_FOR_MOMENTUM    0.6
   SIMPLE_UNDERRELAXATION_FOR_PRESSURE    0.4
   SIMPLE_UNDERRELAXATION_FOR_ENERGY      0.6

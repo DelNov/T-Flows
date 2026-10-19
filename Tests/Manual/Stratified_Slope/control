@@ -1,0 +1,69 @@
+#----------------------------------------------------------------------------
+# Quiescent, stably stratified air in a box with sloping ground (rising
+# 100 m over 200 m in x direction, top at 600 m), periodic in y direction,
+# on a non-orthogonal grid.  Walls have uniform actual temperature, so
+# the air at rest is in equilibrium and must remain at rest.
+#
+# Actual temperature is uniform (273.15 K), hence potential temperature
+# increases with height by g/cp ~ 9.77 K/km.  Values of temperature in this
+# file (initial and boundary conditions, background profile) are actual
+# temperatures; the code turns them into potential ones.
+#
+# Check: "Velocity" in results should remain close to zero.  Because of
+# non-orthogonality, discrete buoyancy is not exactly a gradient, and
+# velocities of ~3e-3 m/s remain with default settings for atmospheric
+# flows (BALANCED_PRESSURE_GRADIENT and GU_CORRECTION yes).  Without Gu's
+# correction ~6e-2 m/s, and with BALANCED_PRESSURE_GRADIENT no ~1.1 m/s.
+#----------------------------------------------------------------------------
+  PROBLEM_NAME            slope
+  HEAT_TRANSFER           yes
+
+  GRAVITATIONAL_VECTOR    0.0  0.0  -9.81
+  BUOYANCY                thermal
+  REFERENCE_TEMPERATURE   273.15
+  VOLUME_EXPANSION_COEFFICIENT  3.661e-3
+
+  POTENTIAL_TEMPERATURE                     yes
+  POTENTIAL_TEMPERATURE_REFERENCE_HEIGHT    0.0
+
+  TIME_STEP                  2.0
+  NUMBER_OF_TIME_STEPS     300
+  RESULTS_SAVE_INTERVAL    100
+  BACKUP_SAVE_INTERVAL     100
+  SAVE_INITIAL_CONDITION   yes
+
+#----------------------------------------
+# Dry air at 0 oC in SI units
+#----------------------------------------
+  MASS_DENSITY                1.29
+  DYNAMIC_VISCOSITY           1.72e-5
+  THERMAL_CONDUCTIVITY        2.43e-2
+  HEAT_CAPACITY            1004.5
+
+  TURBULENCE_MODEL       none
+
+  PRESSURE_MOMENTUM_COUPLING    simple
+  SIMPLE_UNDERRELAXATION_FOR_MOMENTUM    0.6
+  SIMPLE_UNDERRELAXATION_FOR_PRESSURE    0.4
+  SIMPLE_UNDERRELAXATION_FOR_ENERGY      0.6
+  TOLERANCE_FOR_SIMPLE_ALGORITHM     1.e-4
+  MAX_SIMPLE_ITERATIONS              10
+
+  INITIAL_CONDITION
+    VARIABLES           u    v    w    t
+    VALUES              0.0  0.0  0.0  273.15
+
+  BOUNDARY_CONDITION    ground
+    TYPE                wall
+    VARIABLES           u     v     w     t
+    VALUES              0.0   0.0   0.0   273.15
+
+  BOUNDARY_CONDITION    top
+    TYPE                symmetry
+    VARIABLES           u     v     w     t
+    VALUES              0.0   0.0   0.0   273.15
+
+  BOUNDARY_CONDITION    sides
+    TYPE                wall
+    VARIABLES           u     v     w     t
+    VALUES              0.0   0.0   0.0   273.15

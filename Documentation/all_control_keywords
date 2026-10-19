@@ -43,8 +43,8 @@
   GRADIENT_METHOD_FOR_TURBULENCE           |         least_squares         !   gauss_theorem
   GRADIENT_METHOD_FOR_VOF                  |         least_squares         |   gauss_theorem
   GRADIENT_METHOD_FOR_WALL_DISTANCE        |         gauss_theorem         |   least_squares -> not recommended
-  GU_CORRECTION                            |         no                    |   yes
-  BALANCED_PRESSURE_GRADIENT               |         no                    |   yes (for stratified flows)
+  GU_CORRECTION                            |         no                    |   yes (default yes with POTENTIAL_TEMPERATURE)
+  BALANCED_PRESSURE_GRADIENT               |         no                    |   yes (default yes with POTENTIAL_TEMPERATURE)
   LINEAR_SOLVERS                           |         native                |   petsc
   MAX_CORRECTION_CYCLES_BETA_VOF           |         2                     |   up to 5 makes sense
   MAX_COURANT_VOF                          |         0.25                  |   from 0.0 to 0.5

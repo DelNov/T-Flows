@@ -98,12 +98,17 @@
 
   ! Improvements to Rhie and Chow method (Choi, Gu)
   call Control % Choi_Correction(Flow % choi_correction, .false.)
-  call Control % Gu_Correction  (Flow % gu_correction,   .false.)
+  ! Gu's correction is default for atmospheric flows, since it gives the ...
+  ! ... best balance of pressure and buoyancy on non-orthogonal grids
+  call Control % Gu_Correction  (Flow % gu_correction,   .false.,  &
+                                 def = Flow % potential_temperature)
 
   ! Pressure gradients in balance with body forces (for stratified flows; ...
   ! ... best combined with Gu's correction on non-orthogonal grids)
-  call Control % Balanced_Pressure_Gradient(Flow % balanced_p_grad,  &
-                                            .false., .false.)
+  ! Default for atmospheric flows (with potential temperature)
+  call Control % Balanced_Pressure_Gradient(Flow % balanced_p_grad,        &
+                                            Flow % potential_temperature,  &
+                                            .false.)
   if(Flow % balanced_p_grad .and. First_Proc()) then
     print '(a)', ' # NOTE! Pressure gradients are balanced with body forces;'
     print '(a)', ' #       least squares method is used for pressure'
