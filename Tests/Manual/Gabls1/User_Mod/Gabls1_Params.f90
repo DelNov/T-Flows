@@ -9,6 +9,7 @@
   real, parameter :: U_GEO      = 8.0       ! geostrophic wind [m/s]
   real, parameter :: Z_PERT     = 50.0      ! perturbations below this [m]
   real, parameter :: T_PERT     = 0.1       ! amplitude of perturbations [K]
+  real, parameter :: U_PERT     = 0.5       ! velocity perturbations [m/s]
   real, parameter :: Z_SPONGE   = 300.0     ! bottom of damping layer [m]
   real, parameter :: Z_TOP      = 400.0     ! top of the domain [m]
   real, parameter :: TAU_SPONGE = 100.0     ! damping time scale at top [s]

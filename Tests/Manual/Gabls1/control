@@ -50,7 +50,11 @@
 # Turbulence and surface layer
 #----------------------------------------
   TURBULENCE_MODEL        les_smagorinsky
-  SMAGORINSKY_CONSTANT    0.17
+  # With 0.17 the flow stays laminar on 12.5 m grid.  With 0.10 on 12.5 m
+  # grid (33 nodes in gabls.dom) the surface fluxes after 9 h are close to
+  # DALES at 3.125 m (u* = 0.284 vs 0.289 m/s, w't' = -0.0114 vs -0.013 K m/s),
+  # but the boundary layer is too deep.  0.13 relaminarizes in the upper part.
+  SMAGORINSKY_CONSTANT    0.10
   MONIN_OBUKOV            yes
   ROUGH_WALLS             yes
 
