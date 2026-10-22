@@ -61,12 +61,14 @@
 #----------------------------------------
 # Numerical parameters
 #----------------------------------------
-  PRESSURE_MOMENTUM_COUPLING           piso
+  # SIMPLE with two iterations is about twice as fast as PISO 2x2 and the
+  # difference in u is below 2e-4 (see "PISO optimization" in NOTES.md)
+  PRESSURE_MOMENTUM_COUPLING           simple
   SIMPLE_UNDERRELAXATION_FOR_MOMENTUM  1.0
   SIMPLE_UNDERRELAXATION_FOR_PRESSURE  1.0
   SIMPLE_UNDERRELAXATION_FOR_ENERGY    1.0
   MIN_SIMPLE_ITERATIONS                2
-  MAX_SIMPLE_ITERATIONS                3
+  MAX_SIMPLE_ITERATIONS                2
   TOLERANCE_FOR_SIMPLE_ALGORITHM       1.e-4
 
   TIME_INTEGRATION_SCHEME              parabolic
