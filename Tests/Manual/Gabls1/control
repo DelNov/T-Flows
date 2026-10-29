@@ -49,12 +49,16 @@
 #----------------------------------------
 # Turbulence and surface layer
 #----------------------------------------
-  TURBULENCE_MODEL        les_smagorinsky
-  # With 0.17 the flow stays laminar on 12.5 m grid.  With 0.10 on 12.5 m
-  # grid (33 nodes in gabls.dom) the surface fluxes after 9 h are close to
-  # DALES at 3.125 m (u* = 0.284 vs 0.289 m/s, w't' = -0.0114 vs -0.013 K m/s),
-  # but the boundary layer is too deep.  0.13 relaminarizes in the upper part.
-  SMAGORINSKY_CONSTANT    0.10
+  # Dynamic model without Eidson's correction gives the best LES results on
+  # 6.25 m grid (8-9 h, vs DALES at 3.125 m): u* = 0.275 vs 0.289 m/s,
+  # w't' = -0.0113 vs -0.0130 K m/s, h = 193 vs 189 m, low level jet
+  # 9.54 m/s at 191 m vs 9.56 m/s at 183 m.  Eidson's correction sets the
+  # SGS viscosity to zero above the boundary layer, where the central scheme
+  # then builds spurious turbulence, and makes the layer about 70 % too deep;
+  # Smagorinsky with constant cs is sensitive to its value (0.17 laminar on
+  # 12.5 m grid).  See "Benchmark 2026-10-23/24" in NOTES.md.
+  TURBULENCE_MODEL        les_dynamic
+  SGS_BUOYANCY_CORRECTION no
   MONIN_OBUKOV            yes
   ROUGH_WALLS             yes
 
