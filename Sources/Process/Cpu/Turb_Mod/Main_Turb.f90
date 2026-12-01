@@ -22,16 +22,19 @@
   !   Start branching for various turbulence models   !
   !---------------------------------------------------!
 
-  ! Calculate turbulent scalar fluxes
+  ! Velocity gradients, shear and vorticity.  This is the only place
+  ! in this routine where velocity gradients are computed; velocities
+  ! do not change in here, so Calculate_Stress, Calculate_Scalar_Flux
+  ! and Calculate_Heat_Flux use these gradients and don't recompute them
+  call Calculate_Shear_And_Vorticity(Flow)
+
+  ! Calculate turbulent scalar fluxes.  Stresses don't depend on the
+  ! scalar, so they are computed once, not once for each scalar
+  if(Flow % n_scalars > 0) call Turb % Calculate_Stress()
   do sc = 1, Flow % n_scalars
     phi => Flow % scalar(sc)
-    if(Flow % n_scalars > 0) then
-      call Turb % Calculate_Stress     ()
-      call Turb % Calculate_Scalar_Flux(sc)
-    end if
+    call Turb % Calculate_Scalar_Flux(sc)
   end do
-
-  call Calculate_Shear_And_Vorticity(Flow)
 
   if(Turb % model .eq. K_EPS) then
 

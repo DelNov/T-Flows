@@ -81,9 +81,9 @@
     end do      ! regions
 
     ! Compute individual gradients without refreshing buffers
-    call Flow % Grad_Component_No_Refresh(Grid, p % n, 1, p % x)  ! dp/dx
-    call Flow % Grad_Component_No_Refresh(Grid, p % n, 2, p % y)  ! dp/dy
-    call Flow % Grad_Component_No_Refresh(Grid, p % n, 3, p % z)  ! dp/dz
+    ! All three components in one sweep through the faces
+    call Flow % Grad_Three_Components_No_Refresh(Grid, p % n,  &
+                                                 p % x, p % y, p % z)
 
     ! Further iterations change only cells at boundaries
     if(Flow % least_miter > 1) then
