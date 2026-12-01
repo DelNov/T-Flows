@@ -95,6 +95,24 @@
     end if
   end do
 
+  !------------------------------------------------------------------!
+  !   PRESSURE boundary faces (fix, 2026-11-30): correct them too,    !
+  !   with pp = 0 at the boundary, consistent with the extra diagonal !
+  !   term a12 = A % fc(s) * M % v_m(c1) put in Compute_Pressure.     !
+  !   Without it the flux of an inflowing PRESSURE face never         !
+  !   changes (it is copied back and forth between v_flux and the     !
+  !   boundary velocity) and the mismatch stays in the cells next to  !
+  !   the opening.                                                    !
+  !------------------------------------------------------------------!
+  do reg = Boundary_Regions()
+    if(Grid % region % type(reg) .eq. PRESSURE) then
+      do s = Faces_In_Region(reg)
+        c1 = Grid % faces_c(1,s)
+        v_flux % n(s) = v_flux % n(s) + pp % n(c1) * A % fc(s) * M % v_m(c1)
+      end do
+    end if
+  end do
+
   ! User function
   call User_Mod_End_Of_Correct_Velocity(Flow, Vof, Sol)
 
@@ -122,15 +140,8 @@
     b(c) = b(c) / (Grid % vol(c) / dt)
   end do
 
-  ! Exclude cells close to pressure boundary
-  do reg = Boundary_Regions()
-    if(Grid % region % type(reg) .eq. PRESSURE) then
-      do s = Faces_In_Region(reg)
-        c1 = Grid % faces_c(1,s)
-        b(c1) = 0.0
-      end do  ! faces
-    end if    ! pressure
-  end do      ! regions
+  ! (fix: cells next to PRESSURE boundaries are no longer excluded from
+  !  the volume error, their boundary faces are corrected now as well)
 
   Flow % vol_res = 0.0
   do c = Cells_In_Domain()
