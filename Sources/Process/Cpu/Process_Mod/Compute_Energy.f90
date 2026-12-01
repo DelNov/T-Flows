@@ -130,18 +130,9 @@
     end do
   end if
 
-  ! Gradients.  With the RANS and hybrid models below, Main_Turb, which
-  ! runs earlier in the same iteration, has already computed them in
-  ! Calculate_Heat_Flux and t has not changed since
+  ! Gradients
   if(Flow % mass_transfer_model .eq. NO_MASS_TRANSFER) then
-    if(.not. (Turb % model .eq. K_EPS            .or.  &
-              Turb % model .eq. K_EPS_ZETA_F     .or.  &
-              Turb % model .eq. HYBRID_LES_RANS  .or.  &
-              Turb % model .eq. SPALART_ALLMARAS .or.  &
-              Turb % model .eq. DES_SPALART      .or.  &
-              Turb % model .eq. K_OMEGA_SST)) then
-      call Flow % Grad_Variable(t)
-    end if
+    call Flow % Grad_Variable(t)
 
   ! If mass transfer, estimate the mass transfer due to heat fluxes,
   ! which also compute gradients with saturation temperature at interface

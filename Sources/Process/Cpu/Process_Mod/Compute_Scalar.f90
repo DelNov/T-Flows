@@ -109,10 +109,8 @@
     end do
   end if
 
-  ! Gradients are not computed here: Main_Turb, called earlier in the
-  ! same iteration, computes them in Calculate_Scalar_Flux and phi has
-  ! not changed since then (unless User_Mod_Beginning_Of_Compute_Scalar
-  ! changes it, in which case it should also compute its gradients)
+  ! Gradients
+  call Flow % Grad_Variable(phi)
 
   !---------------!
   !               !
