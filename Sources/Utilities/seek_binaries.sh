@@ -41,8 +41,8 @@ do
     fi
 
     # Link Process
-    if [ -f "${cur_dir}"/Proc* ]; then
-      ln -s -f ${cur_dir}/Proc* .
+    if [ -f "${cur_dir}"/Cpu/Proc* ]; then
+      ln -s -f ${cur_dir}/Cpu/Proc* .
     fi
 
   fi
