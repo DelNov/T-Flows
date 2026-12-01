@@ -84,8 +84,8 @@
   !      (9000,  0.0145)                                             !
   !      (20000, 0.018)                                              !
   !------------------------------------------------------------------!
-  ! Find the maximum wall distance in the domain, to later
-  ! restrict the Re_t averaging to the near-wall layer only
+  ! Find the maximum wall distance in the domain, to later ...
+  ! ... restrict the Re_t averaging to the near-wall layer only
   max_wall_dist = 0.0
   do c = Cells_In_Domain()
     max_wall_dist = max(max_wall_dist, Grid % wall_dist(c))

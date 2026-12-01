@@ -52,10 +52,11 @@
     pr_t1 = Turb % Prandtl_Turb(c1)
     pr_t2 = Turb % Prandtl_Turb(c2)
 
-    ! Hybrid LES/RANS: Kays and Crawford in the RANS zone, and the LES value
-    ! in the LES zone, by the same criterion which switches the model from
-    ! RANS to LES.  This is done for energy equation only, equations of the
-    ! RANS model keep the value from Prandtl_Turb in the whole domain
+    ! Hybrid LES/RANS: Kays and Crawford in the RANS zone, and the LES value ...
+    ! ... in the LES zone, by the same criterion which switches the model ...
+    ! ... from RANS to LES.  This is done for energy equation only, ...
+    ! ... equations of the RANS model keep the value from Prandtl_Turb in ...
+    ! ... the whole domain
     if(Turb % model .eq. HYBRID_LES_RANS) then
       alpha_d = Turb % kappa * Grid % wall_dist(c1) / Grid % vol(c1)**ONE_THIRD
       if(alpha_d > Turb % c_hyb) pr_t1 = PR_T_LES
@@ -71,9 +72,9 @@
     pr_tf = Grid % fw(s) * pr_t1 + (1.0-Grid % fw(s)) * pr_t2
   end if
 
-  ! LES models: turbulent Prandtl number for sub-grid scale heat flux, the
-  ! same one Prandtl_Turb returns for them, rather than pr_t from the
-  ! control file (which wall functions use for them)
+  ! LES models: turbulent Prandtl number for sub-grid scale heat flux, the ...
+  ! ... same one Prandtl_Turb returns for them, rather than pr_t from the ...
+  ! ... control file (which wall functions use for them)
   if(Turb % Les()) pr_tf = PR_T_LES
 
   !------------------------------------------------------!
@@ -96,15 +97,16 @@
     con_turb  = Grid % fw(s)* Flow % capacity(c1)*Turb % vis_t_eff(c1)/pr_tf  &
          + (1.0-Grid % fw(s))*Flow % capacity(c2)*Turb % vis_t_eff(c2)/pr_tf
 
-    ! Turbulent viscosity rises steeply from the wall (as a power of wall
-    ! distance), and its linear interpolation over-estimates conductivity
-    ! at faces of coarse near-wall cells, while harmonic mean under-estimates
-    ! it; weighted geometric mean (linear interpolation of logarithms) is
-    ! used instead, but only at the faces of the near-wall cells which
-    ! are outside of the viscous sub-layer, and only to the extent to
-    ! which the buoyant wall function is used in them (see Wall_Function);
-    ! in forced convection turbulent viscosity rises linearly from the
-    ! wall and linear interpolation is kept
+    ! Turbulent viscosity rises steeply from the wall (as a power of wall ...
+    ! ... distance), and its linear interpolation over-estimates ...
+    ! ... conductivity at faces of coarse near-wall cells, while harmonic ...
+    ! ... mean under-estimates it; weighted geometric mean (linear ...
+    ! ... interpolation of logarithms) is used instead, but only at the ...
+    ! ... faces of the near-wall cells which are outside of the viscous ...
+    ! ... sub-layer, and only to the extent to which the buoyant wall ...
+    ! ... function is used in them (see Wall_Function); in forced convection ...
+    ! ... turbulent viscosity rises linearly from the wall and linear ...
+    ! ... interpolation is kept
     near_wall = .false.
     w_geo     = 0.0
     if(Grid % cell_near_wall(c1)) then

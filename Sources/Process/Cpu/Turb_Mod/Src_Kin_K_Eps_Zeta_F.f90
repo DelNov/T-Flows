@@ -69,8 +69,8 @@
                           + Flow % grav_z * wt % n(c) )  &
                         * Flow % density(c)
 
-      ! Heat fluxes hold max(RANS, SGS) viscosity (energy equation);
-      ! k equation in RANS zone takes the RANS part only
+      ! Heat fluxes hold max(RANS, SGS) viscosity (energy equation); ...
+      ! ... k equation in RANS zone takes the RANS part only
       if(Turb % model .eq. HYBRID_LES_RANS .and.  &
          Turb % heat_flux_model .eq. SGDH) then
         Turb % g_buoy(c) = Turb % g_buoy(c)  &
@@ -196,27 +196,27 @@
           wt % n(c1) = wt % n(c1) * exp(-1.0 * ebf)  &
                      + wt_log_law * exp(-1.0 / ebf)
 
-          ! Local wall heat-flux estimate used only for the buoyancy
-          ! production terms below.  This must NOT be written into
-          ! t % q(c2): that array is the actual wall heat flux used later
-          ! by Compute_Energy (and, with the exponential near-wall fit,
-          ! already holds a more accurate value computed in
-          ! Update_Boundary_Values) - overwriting it here would silently
-          ! clobber it with this cruder estimate.  Default to the
-          ! existing t % q(c2): for WALLFL that IS the (correct,
-          ! user-prescribed) flux, unchanged here.  For WALL it is
-          ! overridden below with a log-law based estimate.  Sign follows
-          ! the same convention as elsewhere (positive: heat flowing
-          ! into the fluid).
+          ! Local wall heat-flux estimate used only for the buoyancy ...
+          ! ... production terms below.  This must NOT be written into t % ...
+          ! ... q(c2): that array is the actual wall heat flux used later by ...
+          ! ... Compute_Energy (and, with the exponential near-wall fit, ...
+          ! ... already holds a more accurate value computed in ...
+          ! ... Update_Boundary_Values) - overwriting it here would silently ...
+          ! ... clobber it with this cruder estimate.  Default to the ...
+          ! ... existing t % q(c2): for WALLFL that IS the (correct, ...
+          ! ... user-prescribed) flux, unchanged here.  For WALL it is ...
+          ! ... overridden below with a log-law based estimate.  Sign ...
+          ! ... follows the same convention as elsewhere (positive: heat ...
+          ! ... flowing into the fluid).
           q_wall = t % q(c2)
           if(Grid % Bnd_Cond_Type(c2) .eq. WALL)                    &
             q_wall = Turb % con_w(c1) * (t % n(c2) - t % n(c1))  &
                       / Grid % wall_dist(c1)
 
-          ! General wall-buoyancy formulation valid for arbitrary wall
-          ! orientation.  The Hanjalic-Hrebtov wall heat-flux magnitude is
-          ! projected on gravity through g.n, while sign(q_w) distinguishes
-          ! stable from unstable thermal stratification.
+          ! General wall-buoyancy formulation valid for arbitrary wall ...
+          ! ... orientation.  The Hanjalic-Hrebtov wall heat-flux magnitude ...
+          ! ... is projected on gravity through g.n, while sign(q_w) ...
+          ! ... distinguishes stable from unstable thermal stratification.
           g_dot_n =   Flow % grav_x * nx  &
                     + Flow % grav_y * ny  &
                     + Flow % grav_z * nz
@@ -226,16 +226,16 @@
                          * Turb % c_mu_theta5                         &
                          * sqrt(abs(t2 % n(c1) * kin % n(c1))))
 
-          ! The face normal points out of the domain (from c1 to c2), so the
-          ! wall heat flux into the fluid is along -n: + sign, as in the
-          ! interior g_buoy = -rho beta g . u'theta'
+          ! The face normal points out of the domain (from c1 to c2), so the ...
+          ! ... wall heat flux into the fluid is along -n: + sign, as in the ...
+          ! ... interior g_buoy = -rho beta g . u'theta'
           g_buoy_wall =   Flow % density(c1) * Flow % beta  &
                       * sign(1.0, q_wall)                   &
                       * g_dot_n                             &
                       * q_theta_wall
 
-          ! Remove the old interior buoyancy contribution using the same
-          ! explicit/implicit split with which it was originally assembled.
+          ! Remove the old interior buoyancy contribution using the same ...
+          ! ... explicit/implicit split with which it was originally assembled.
           b(c1) = b(c1) - max(0.0, Turb % g_buoy(c1)) * Grid % vol(c1)
           A % val(A % dia(c1)) = A % val(A % dia(c1))            &
                                - max(0.0, -Turb % g_buoy(c1)     &
@@ -245,8 +245,8 @@
           Turb % g_buoy(c1) = Turb % g_buoy(c1) * exp(-1.0 * ebf) &
                             + g_buoy_wall * exp(-1.0 / ebf)
 
-          ! Add the blended buoyancy contribution with the same
-          ! explicit/implicit linearization as in the interior cells.
+          ! Add the blended buoyancy contribution with the same ...
+          ! ... explicit/implicit linearization as in the interior cells.
           b(c1) = b(c1) + max(0.0, Turb % g_buoy(c1)) * Grid % vol(c1)
           A % val(A % dia(c1)) = A % val(A % dia(c1))            &
                                + max(0.0, -Turb % g_buoy(c1)     &

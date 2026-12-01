@@ -155,9 +155,9 @@
       call Backup % Save_Cell_Real(Grid, d, vc, 'p_t2',  Turb % p_t2 )
       call Backup % Save_Cell_Real(Grid, d, vc, 'con_w', Turb % con_w)
 
-      ! Turbulent heat fluxes (and effective viscosity in them) are
-      ! computed at the end of a time step and used in the buoyancy
-      ! production of the next one; needed for an exact restart
+      ! Turbulent heat fluxes (and effective viscosity in them) are ...
+      ! ... computed at the end of a time step and used in the buoyancy ...
+      ! ... production of the next one; needed for an exact restart
       flux_saved = .true.
       call Backup % Save_Log(Comm, d, vc, 'heat_flux_saved', flux_saved)
       call Backup % Save_Cell_Real(Grid, d, vc, 'ut',  Turb % ut % n)

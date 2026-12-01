@@ -85,10 +85,10 @@
 
       end do
 
-    ! An INFLOW boundary can locally reverse into suction; when it
-    ! does, it constitutes real outflow too, and must be accounted
-    ! for here.  Its area is deliberately NOT added to area_outflow,
-    ! since INFLOW cells are never among the corrected faces below.
+    ! An INFLOW boundary can locally reverse into suction; when it ...
+    ! ... does, it constitutes real outflow too, and must be accounted ...
+    ! ... for here.  Its area is deliberately NOT added to area_outflow, ...
+    ! ... since INFLOW cells are never among the corrected faces below.
     else if(Grid % region % type(reg) .eq. INFLOW) then
       do s = Faces_In_Region(reg)
         if(v_flux % n(s) .gt. 0.0) then
@@ -140,8 +140,8 @@
     do reg = Boundary_Regions()
       if(Grid % region % type(reg) .eq. INFLOW) then
         do s = Faces_In_Region(reg)
-          ! An INFLOW boundary can locally reverse into suction; in
-          ! that case its flux is a real outflow, not an inflow.
+          ! An INFLOW boundary can locally reverse into suction; in ...
+          ! ... that case its flux is a real outflow, not an inflow.
           if(v_flux % n(s) .gt. 0.0) then
             bulk % area_out = bulk % area_out + Grid % s(s)
             bulk % vol_out  = bulk % vol_out  + v_flux % n(s)
@@ -154,11 +154,11 @@
       if(Grid % region % type(reg) .eq. OUTFLOW .or.  &
          Grid % region % type(reg) .eq. CONVECT .or.  &
          Grid % region % type(reg) .eq. PRESSURE) then
-        ! Only the faces through which fluid leaves are corrected below,
-        ! and what comes in through the others must leave through them
-        ! as well.  Hence, fluxes are sorted by their sign here too, or
-        ! the correction would not balance the volume when the flow
-        ! is locally reversed at these boundaries.
+        ! Only the faces through which fluid leaves are corrected below, ...
+        ! ... and what comes in through the others must leave through them ...
+        ! ... as well.  Hence, fluxes are sorted by their sign here too, or ...
+        ! ... the correction would not balance the volume when the flow ...
+        ! ... is locally reversed at these boundaries.
         do s = Faces_In_Region(reg)
           if(v_flux % n(s) .gt. 0.0) then
             bulk % area_out = bulk % area_out + Grid % s(s)
@@ -215,12 +215,12 @@
          Grid % region % type(reg) .eq. CONVECT   .or.  &
          Grid % region % type(reg) .eq. PRESSURE) then
         do s = Faces_In_Region(reg)
-          ! For bidirectional PRESSURE boundaries, correct only outflow
-          ! faces.  (OUTFLOW is intentionally NOT guarded here: at this
-          ! point nothing has come out yet, e.g. at startup, when a
-          ! freshly-initialized OUTFLOW face's v_flux is exactly 0 and
-          ! would otherwise be skipped forever, since OUTFLOW has no
-          ! PRESSURE-like fallback redistribution below.)
+          ! For bidirectional PRESSURE boundaries, correct only outflow ...
+          ! ... faces.  (OUTFLOW is intentionally NOT guarded here: at this ...
+          ! ... point nothing has come out yet, e.g. at startup, when a ...
+          ! ... freshly-initialized OUTFLOW face's v_flux is exactly 0 and ...
+          ! ... would otherwise be skipped forever, since OUTFLOW has no ...
+          ! ... PRESSURE-like fallback redistribution below.)
           if(Grid % region % type(reg) .eq. PRESSURE) then
             if(v_flux % n(s) .le. 0.0) cycle
           end if
@@ -311,10 +311,10 @@
          Grid % region % type(reg) .eq. CONVECT   .or.  &
          Grid % region % type(reg) .eq. PRESSURE) then
         do s = Faces_In_Region(reg)
-          ! Correct only outflow faces: PRESSURE is bidirectional by
-          ! design, and OUTFLOW and CONVECT are guarded too in case
-          ! they locally reverse (e.g. transient separation) even
-          ! though they aren't meant to.
+          ! Correct only outflow faces: PRESSURE is bidirectional by ...
+          ! ... design, and OUTFLOW and CONVECT are guarded too in case ...
+          ! ... they locally reverse (e.g. transient separation) even ...
+          ! ... though they aren't meant to.
           if(Grid % region % type(reg) .eq. PRESSURE .or.  &
              Grid % region % type(reg) .eq. OUTFLOW  .or.  &
              Grid % region % type(reg) .eq. CONVECT) then

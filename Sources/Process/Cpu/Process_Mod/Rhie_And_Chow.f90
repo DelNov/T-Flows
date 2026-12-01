@@ -80,8 +80,8 @@
   sigma  =  Vof % surface_tension
   call Flow % Alias_Momentum(u, v, w)
 
-  ! First time step of this run.  With face fluxes read from the backup,
-  ! their old values (o and oo) exist already, as in the uninterrupted run
+  ! First time step of this run.  With face fluxes read from the backup, ...
+  ! ... their old values (o and oo) exist already, as in the uninterrupted run
   n_first = Time % First_Dt()
   if(Flow % v_flux_restored) n_first = 0
 

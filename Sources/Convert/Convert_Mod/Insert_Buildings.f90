@@ -58,10 +58,10 @@
   character(len=16) :: env_val
   real              :: h_above_ins
 
-  ! Variables defining the vertical distribution of the nodes: the zone
-  ! holding the buildings and a buffer above the tallest of them keeps
-  ! the layers of the flat grid, the layers above it are scaled to reach
-  ! the top of the domain
+  ! Variables defining the vertical distribution of the nodes: the zone ...
+  ! ... holding the buildings and a buffer above the tallest of them keeps ...
+  ! ... the layers of the flat grid, the layers above it are scaled to reach ...
+  ! ... the top of the domain
   real              :: dz_bld       ! layer thickness at the tallest roof
   real              :: h_above      ! zone above the tallest building
   real              :: h_zone       ! height of the zone of buildings
@@ -71,8 +71,8 @@
   real              :: height_bc, l_up, s_top, scale_up, dev_max
   real              :: r_min, r_max
   integer           :: ios
-  real,    parameter :: SAFE_ROUGH = 0.75 ! safe first cell / max roughness
-  integer, parameter :: MAX_NB     = 16   ! max neighbors of a ground node
+  real,    parameter :: SAFE_ROUGH = 0.75  ! safe first cell / max roughness
+  integer, parameter :: MAX_NB     = 16    ! max neighbors of a ground node
   real                 :: h_first         ! height of the first cell
   real                 :: h_first_safe    ! its safe value for the terrain
   real                 :: dz
@@ -243,8 +243,8 @@
   print '(a38, f12.4)', '# Ground area from bounding box:     ',  &
                                           (x_max - x_min) * (y_max - y_min)
   print '(a38, f12.4)', '# Ground area as a sum of facets:    ', area
-  ! The STL needn't be a rectangle (it can also be larger than the grid),
-  ! columns of the grid not covered by it are checked in Phase II b
+  ! The STL needn't be a rectangle (it can also be larger than the grid), ...
+  ! ... columns of the grid not covered by it are checked in Phase II b
   if(.not. Math % Approx_Real((x_max-x_min)*(y_max-y_min), area)) then
     print '(a)', ' # WARNING: The STL ground is not a rectangle aligned with'
     print '(a)', ' # the coordinate axes (area of facets differs from the one'
@@ -402,7 +402,7 @@
       area = Math % Triangle_Area(ground_x(f,1), ground_y(f,1), &
                                   ground_x(f,2), ground_y(f,2), &
                                   ground_x(f,3), ground_y(f,3))
-      if(area <= NANO) cycle  ! Degenerate ground triangle
+      if(area <= NANO) cycle  ! degenerate ground triangle
 
       area_1 = Math % Triangle_Area(Grid % xn(n),  Grid % yn(n), &
                                     ground_x(f,2), ground_y(f,2), &
@@ -550,8 +550,8 @@
       print '(a38,f12.4)', '# Largest roughness allowed [m]:      ', rough_allow
     end if
 
-    ! Move the nodes which are too rough (all at once, from the planes
-    ! computed above, so that the result doesn't depend on numbering)
+    ! Move the nodes which are too rough (all at once, from the planes ...
+    ! ... computed above, so that the result doesn't depend on numbering)
     cnt = 0
     do col = 1, n_cols
       if(col_rg(col) > rough_allow + NANO) then
@@ -574,8 +574,8 @@
                           rough_allow, ' m'
     end if
 
-    ! Indices of the smoothed nodes; only the 20 largest changes are
-    ! printed, so they are picked one by one instead of sorting them all
+    ! Indices of the smoothed nodes; only the 20 largest changes are ...
+    ! ... printed, so they are picked one by one instead of sorting them all
     cnt = count(abs(col_zg(:) - col_zg0(:)) > NANO)
     allocate(col_srt(cnt))
     allocate(chg(cnt))
@@ -683,8 +683,8 @@
     end if
   end do
 
-  ! Zone in which roofs are flattened (and the layers of the flat grid
-  ! kept).  It holds the tallest building and h_above over it.
+  ! Zone in which roofs are flattened (and the layers of the flat grid ...
+  ! ... kept).  It holds the tallest building and h_above over it.
   h_above = max(0.5 * max_obstacle_height, 5.0 * dz_bld)
   if(h_above_ins > -HUGE) h_above = h_above_ins
   k_zone = -1
@@ -757,11 +757,11 @@
           end if
           do cu = c, c + n_cell_layers - 1
 
-            ! Nodes will be placed at heights s_lay above the ground
-            ! (Phase IV).  Roof of a building goes to the level nearest
-            ! to its nominal height (it is placed at the exact height in
-            ! Phase V) and each building is at least one cell high.  For
-            ! the rest, take the cells which are below the nominal height.
+            ! Nodes will be placed at heights s_lay above the ground ...
+            ! ... (Phase IV).  Roof of a building goes to the level nearest ...
+            ! ... to its nominal height (it is placed at the exact height in ...
+            ! ... Phase V) and each building is at least one cell high.  For ...
+            ! ... the rest, take the cells which are below the nominal height.
             n_lay = cu - c  ! number of cells below this one
             if(n_lay >= k_zone) goto 1
             if(run .eq. FOR_BUILDINGS) then
@@ -941,9 +941,9 @@
       cycle
     end if
 
-    ! Browse through all the columns of the building (also those at its
-    ! perimeter, shared with the fluid or with another building) to find
-    ! the extents of the ground beneath and the average roof elevation
+    ! Browse through all the columns of the building (also those at its ...
+    ! ... perimeter, shared with the fluid or with another building) to find ...
+    ! ... the extents of the ground beneath and the average roof elevation
     n_roof = 0
     zg_min = HUGE;  zg_max = -HUGE;  zg_avg = 0.0;  z_avg = 0.0
     do c = 1, Grid % n_cells, n_cell_layers
@@ -1016,8 +1016,8 @@
       end do
     end do
 
-    ! Columns shared by buildings whose roofs are at the same layer; the
-    ! roofs can't be both flat there, take the mean of the two elevations
+    ! Columns shared by buildings whose roofs are at the same layer; the ...
+    ! ... roofs can't be both flat there, take the mean of the two elevations
     i = 1
     do while(i < col_n_pins(col))
       if(col_pin_lay(i, col) .eq. col_pin_lay(i+1, col)) then
@@ -1032,13 +1032,13 @@
       end if
     end do
 
-    ! Stretch (or squeeze) the layers between
-    ! the ground and the roofs to fit the pins
+    ! Stretch (or squeeze) the layers between ...
+    ! ... the ground and the roofs to fit the pins
     lay_a = 0
     z_a   = z_old(0)
 
-    ! Keep the first cell at its prescribed height (it also neighbors
-    ! the fluid at the perimeter of building) if the roof allows it
+    ! Keep the first cell at its prescribed height (it also neighbors ...
+    ! ... the fluid at the perimeter of building) if the roof allows it
     lay_b = col_pin_lay(1, col)
     z_b   = col_pin_z  (1, col)
     if(lay_b >= 2) then
@@ -1068,9 +1068,9 @@
       z_a   = z_b
     end do
 
-    ! Blend into the undisturbed grid above the highest roof.  The
-    ! displacement of the roof decays linearly to the top of the zone
-    ! of buildings, so all the layers in between change equally.
+    ! Blend into the undisturbed grid above the highest roof.  The ...
+    ! ... displacement of the roof decays linearly to the top of the zone ...
+    ! ... of buildings, so all the layers in between change equally.
     lay_b = k_zone
     ratio = (z_old(lay_b) - z_a) / (z_old(lay_b) - z_old(lay_a))
     if(ratio <= 0.0) then
@@ -1443,8 +1443,8 @@
   !   inverts) the cells.  Hence, no layer is allowed to get thinner  !
   !   than a fraction of the thickness it had before the smoothing.   !
   !-------------------------------------------------------------------!
-  ! Number of iterations: Z_SMOOTH_ITERS in .ins file, environment variable
-  ! CITY_Z_SMOOTH_ITERS, or ITERS (0 keeps the z coordinates of Phase V)
+  ! Number of iterations: Z_SMOOTH_ITERS in .ins file, environment variable ...
+  ! ... CITY_Z_SMOOTH_ITERS, or ITERS (0 keeps the z coordinates of Phase V)
   print '(a,i4)', ' # Iterations of smoothing in z direction: ', n_smooth
   allocate(z_ref(Grid % n_nodes))
   z_ref(1:Grid % n_nodes) = Grid % zn(1:Grid % n_nodes)
@@ -1471,8 +1471,8 @@
         ! No matter how small, some under-relaxation is needed here
         z_avg = 0.1 * Grid % zn(n) + 0.9 * z_new(n)
 
-        ! Nodes n-1 and n+1 are below and above node n, in the same column
-        ! (Nodes on the ground and at the top are not smoothed, see above.)
+        ! Nodes n-1 and n+1 are below and above node n, in the same column ...
+        ! ... (Nodes on the ground and at the top are not smoothed, see above.)
         z_a = Grid % zn(n-1) + MIN_SMOOTH_DZ * (z_ref(n)   - z_ref(n-1))
         z_b = Grid % zn(n+1) - MIN_SMOOTH_DZ * (z_ref(n+1) - z_ref(n))
         Grid % zn(n) = min(max(z_avg, z_a), z_b)

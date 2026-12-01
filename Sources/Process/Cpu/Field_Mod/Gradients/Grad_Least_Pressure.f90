@@ -119,9 +119,9 @@
 
     call Work % Connect_Real_Face(p_res)
 
-    ! Extrapolation to boundaries: hydrostatic part with the face force,
-    ! and only the deviation of the gradient from the body force with the
-    ! gradient (the face force at boundary is the only one available)
+    ! Extrapolation to boundaries: hydrostatic part with the face force, and ...
+    ! ... only the deviation of the gradient from the body force with the ...
+    ! ... gradient (the face force at boundary is the only one available)
     do reg = Boundary_Regions()
       if(Grid % region % type(reg) .ne. AMBIENT) then
         do s = Faces_In_Region(reg)
@@ -133,17 +133,17 @@
       end if
     end do      ! regions
 
-    ! Pressure differences not sustained by the body forces.  Note
-    ! that Grad_Component_No_Refresh works with differences over faces
-    ! (phi(c2)-phi(c1)), so they are stored here in a face array and
-    ! the gradient is computed from them in Grad_Residual below
+    ! Pressure differences not sustained by the body forces.  Note ...
+    ! ... that Grad_Component_No_Refresh works with differences over faces ...
+    ! ... (phi(c2)-phi(c1)), so they are stored here in a face array and ...
+    ! ... the gradient is computed from them in Grad_Residual below
     do s = 1, Grid % n_faces
       c1 = Grid % faces_c(1,s)
       c2 = Grid % faces_c(2,s)
 
-      ! Force sustaining pressure difference at rest: linear interpolation
-      ! of cell forces without Gu's correction, face force with it (and at
-      ! boundaries, where the face force is the only one available)
+      ! Force sustaining pressure difference at rest: linear interpolation ...
+      ! ... of cell forces without Gu's correction, face force with it (and ...
+      ! ... at boundaries, where the face force is the only one available)
       if(c2 > 0 .and. .not. Flow % gu_correction) then
         fs   = Grid % f(s)
         fx_s = fs * Flow % cell_fx(c1) + (1.0 - fs) * Flow % cell_fx(c2)
@@ -166,8 +166,8 @@
     call Grad_Residual(2, p % y, Flow % cell_fy)
     call Grad_Residual(3, p % z, Flow % cell_fz)
 
-    ! Further iterations change only cells at boundaries
-    ! (and residuals at boundary faces, by the change of p % n(c2))
+    ! Further iterations change only cells at boundaries ...
+    ! ... (and residuals at boundary faces, by the change of p % n(c2))
     if(Flow % least_miter > 1) then
       call Work % Connect_Real_Face(dp_b)
       do iter = 2, Flow % least_miter

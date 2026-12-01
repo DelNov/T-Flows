@@ -102,8 +102,8 @@
     ! Non-dimensional distance
     real, allocatable :: y_plus(:)
 
-    ! Weight of the buoyant (natural convection) wall function in near-wall
-    ! cells: 0 where the standard one is used, 1 where the buoyant one is
+    ! Weight of the buoyant (natural convection) wall function in near-wall ...
+    ! ... cells: 0 where the standard one is used, 1 where the buoyant one is
     real, allocatable :: w_nat(:)
 
     ! Production of turbulent kinetic energy and temperature fluctuations
@@ -288,13 +288,14 @@
   ! Turbulent Prandtl and Schmidt numbers
   real :: pr_t, sc_t
 
-  ! If true, turbulent Schmidt number of the scalars is taken equal to the
-  ! turbulent Prandtl number used in the energy equation, cell by cell
-  ! (control file: TURBULENT_SCHMIDT_FROM_PRANDTL yes)
+  ! If true, turbulent Schmidt number of the scalars is taken equal to the ...
+  ! ... turbulent Prandtl number used in the energy equation, cell by cell ...
+  ! ... (control file: TURBULENT_SCHMIDT_FROM_PRANDTL yes)
   logical :: sc_t_from_pr_t = .false.
 
-  ! Turbulent Prandtl and Schmidt numbers for LES models.  For sub-grid scale
-  ! fluxes, these are used instead of pr_t and sc_t from the control file.
+  ! Turbulent Prandtl and Schmidt numbers for LES models.  For sub-grid ...
+  ! ... scale fluxes, these are used instead of pr_t and sc_t from the ...
+  ! ... control file.
   ! Wall functions keep pr_t and sc_t, which hold below the first cell.
   real, parameter :: PR_T_LES = 0.4
   real, parameter :: SC_T_LES = 0.7

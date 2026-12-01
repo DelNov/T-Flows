@@ -109,15 +109,15 @@
           w % n(c2) = w % n(c1)
         end do  ! faces
 
-      ! Pressure: on outflow, extrapolate as usual.  On backflow, correct
-      ! only the normal component of the extrapolated velocity to match
-      ! the actual volume flux, instead of whatever normal component the
-      ! interior cell happens to extrapolate, since that can be off on
-      ! skewed cells near domain corners/edges.  Keep the tangential part
-      ! from the extrapolation, though - forcing it fully to zero (as
-      ! before) also kills legitimate tangential/rotational motion, e.g.
-      ! of an eddy passing the boundary, making an open PRESSURE boundary
-      ! behave like a wall for it.
+      ! Pressure: on outflow, extrapolate as usual.  On backflow, correct ...
+      ! ... only the normal component of the extrapolated velocity to match ...
+      ! ... the actual volume flux, instead of whatever normal component the ...
+      ! ... interior cell happens to extrapolate, since that can be off on ...
+      ! ... skewed cells near domain corners/edges.  Keep the tangential ...
+      ! ... part from the extrapolation, though - forcing it fully to zero ...
+      ! ... (as before) also kills legitimate tangential/rotational motion, ...
+      ! ... e.g.  of an eddy passing the boundary, making an open PRESSURE ...
+      ! ... boundary behave like a wall for it.
       else if(Grid % region % type(reg) .eq. PRESSURE) then
         do s = Faces_In_Region(reg)
           c1 = Grid % faces_c(1,s)
@@ -138,8 +138,8 @@
           end if
         end do  ! faces
 
-      ! Symmetry: extrapolate the tangential part, zero out the normal
-      ! part, so no velocity crosses the symmetry plane
+      ! Symmetry: extrapolate the tangential part, zero out the normal ...
+      ! ... part, so no velocity crosses the symmetry plane
       else if(Grid % region % type(reg) .eq. SYMMETRY) then
         do s = Faces_In_Region(reg)
           c1 = Grid % faces_c(1,s)
@@ -214,10 +214,10 @@
             end if
           end do  ! faces
 
-        ! Bidirectional boundaries: only overwrite the prescribed value
-        ! when actually flowing out; on backflow keep the control-file
-        ! value so Compute_Variable/Compute_F22 can use it as a
-        ! Dirichlet condition for the incoming fluid
+        ! Bidirectional boundaries: only overwrite the prescribed value ...
+        ! ... when actually flowing out; on backflow keep the control-file ...
+        ! ... value so Compute_Variable/Compute_F22 can use it as a ...
+        ! ... Dirichlet condition for the incoming fluid
         else if(Grid % region % type(reg) .eq. PRESSURE .or.  &
                 Grid % region % type(reg) .eq. INFLOW) then
           do s = Faces_In_Region(reg)
@@ -259,10 +259,10 @@
             end if
           end do  ! faces
 
-        ! Bidirectional boundaries: only overwrite the prescribed value
-        ! when actually flowing out; on backflow keep the control-file
-        ! value so Compute_Variable can use it as a Dirichlet condition
-        ! for the incoming fluid
+        ! Bidirectional boundaries: only overwrite the prescribed value ...
+        ! ... when actually flowing out; on backflow keep the control-file ...
+        ! ... value so Compute_Variable can use it as a Dirichlet condition ...
+        ! ... for the incoming fluid
         else if(Grid % region % type(reg) .eq. PRESSURE .or.  &
                 Grid % region % type(reg) .eq. INFLOW) then
           do s = Faces_In_Region(reg)
@@ -302,10 +302,10 @@
             end if
           end do  ! faces
 
-        ! Bidirectional boundaries: only overwrite the prescribed value
-        ! when actually flowing out; on backflow keep the control-file
-        ! value so Compute_Variable can use it as a Dirichlet condition
-        ! for the incoming fluid
+        ! Bidirectional boundaries: only overwrite the prescribed value ...
+        ! ... when actually flowing out; on backflow keep the control-file ...
+        ! ... value so Compute_Variable can use it as a Dirichlet condition ...
+        ! ... for the incoming fluid
         else if(Grid % region % type(reg) .eq. PRESSURE .or.  &
                 Grid % region % type(reg) .eq. INFLOW) then
           do s = Faces_In_Region(reg)
@@ -342,10 +342,10 @@
             vis % n(c2) = vis % n(c1)
           end do  ! faces
 
-        ! Bidirectional boundaries: only overwrite the prescribed value
-        ! when actually flowing out; on backflow keep the control-file
-        ! value so Compute_Variable can use it as a Dirichlet condition
-        ! for the incoming fluid
+        ! Bidirectional boundaries: only overwrite the prescribed value ...
+        ! ... when actually flowing out; on backflow keep the control-file ...
+        ! ... value so Compute_Variable can use it as a Dirichlet condition ...
+        ! ... for the incoming fluid
         else if(Grid % region % type(reg) .eq. PRESSURE .or.  &
                 Grid % region % type(reg) .eq. INFLOW) then
           do s = Faces_In_Region(reg)
@@ -394,14 +394,14 @@
            Turb % model .eq. DES_SPALART      .or.  &
            Turb % model .eq. K_OMEGA_SST      .or.  &
            Turb % model .eq. K_EPS) then
-          ! In the first BEGIN time steps the wall temperature from the
-          ! wall function can be wild (and through buoyancy in the first
-          ! cell spoil the start), hence the larger of the wall-function
-          ! and the molecular conductivity is used there, which gives the
-          ! smaller, tamer wall temperature: molecular on fine meshes,
-          ! where the two are close, and the wall function on coarse
-          ! (atmospheric) meshes, where molecular conductivity in a cell of
-          ! metres gives wall temperatures 1.0e4 K above the cell
+          ! In the first BEGIN time steps the wall temperature from the wall ...
+          ! ... function can be wild (and through buoyancy in the first cell ...
+          ! ... spoil the start), hence the larger of the wall-function and ...
+          ! ... the molecular conductivity is used there, which gives the ...
+          ! ... smaller, tamer wall temperature: molecular on fine meshes, ...
+          ! ... where the two are close, and the wall function on coarse ...
+          ! ... (atmospheric) meshes, where molecular conductivity in a cell ...
+          ! ... of metres gives wall temperatures 1.0e4 K above the cell
           if(Var_Mod_Bnd_Cond_Type(t,c2) .eq. WALLFL) then
             t % n(c2) = t % n(c1) + t % q(c2) * Grid % wall_dist(c1)  &
                       / (Turb % con_w(c1) + TINY)
@@ -436,10 +436,10 @@
             Var_Mod_Bnd_Cond_Type(t,c2) .eq. SYMMETRY ) then
           t % n(c2) = t % n(c1)
 
-        ! For bidirectional boundaries, only overwrite the prescribed
-        ! value when actually flowing out; on backflow keep the
-        ! control-file value so Compute_Energy can use it as a
-        ! Dirichlet condition for the incoming fluid.
+        ! For bidirectional boundaries, only overwrite the prescribed ...
+        ! ... value when actually flowing out; on backflow keep the ...
+        ! ... control-file value so Compute_Energy can use it as a ...
+        ! ... Dirichlet condition for the incoming fluid.
         else if( (Var_Mod_Bnd_Cond_Type(t,c2) .eq. PRESSURE .or.  &
                   Var_Mod_Bnd_Cond_Type(t,c2) .eq. INFLOW) .and.  &
                  Flow % v_flux % n(s) .gt. 0.0 ) then
@@ -481,9 +481,9 @@
         if(Var_Mod_Bnd_Cond_Type(t,c2) .eq. WALL .or.  &
            Var_Mod_Bnd_Cond_Type(t,c2) .eq. WALLFL) then
 
-          ! No candidate found yet for this face; the loop below always
-          ! keeps the farthest candidate seen, so c0 is never left over
-          ! (stale) from a previous, unrelated wall face.
+          ! No candidate found yet for this face; the loop below always ...
+          ! ... keeps the farthest candidate seen, so c0 is never left over ...
+          ! ... (stale) from a previous, unrelated wall face.
           c0 = 0
 
           do i_fac = 1, Grid % cells_n_faces(c1)
@@ -493,20 +493,20 @@
               ! Find the cell on the side opposite of wall cell c2
               c_cand = Grid % faces_c(1,s1) + Grid % faces_c(2,s1) - c1
 
-              ! Only accept genuine interior/buffer cells as the third
-              ! fit point.  On a corner cell (one that touches the wall
-              ! and another boundary, e.g. inflow or a second wall),
-              ! c_cand can otherwise land on that other boundary's ghost
-              ! cell, whose wall_dist can be ~0 too, collapsing the fit
-              ! to near-degenerate points and producing a garbage (even
-              ! wrong-signed) dt_dn.
+              ! Only accept genuine interior/buffer cells as the third ...
+              ! ... fit point.  On a corner cell (one that touches the wall ...
+              ! ... and another boundary, e.g. inflow or a second wall), ...
+              ! ... c_cand can otherwise land on that other boundary's ghost ...
+              ! ... cell, whose wall_dist can be ~0 too, collapsing the fit ...
+              ! ... to near-degenerate points and producing a garbage (even ...
+              ! ... wrong-signed) dt_dn.
               if(c_cand > 0) then
 
-                ! Keep the farthest candidate found so far, as a fallback
-                ! in case none satisfies the criterion below.  (Fortran's
-                ! .or. is not guaranteed to short-circuit, so c0 .eq. 0
-                ! is checked in its own "if" to avoid an out-of-bounds
-                ! Grid % wall_dist(c0) when no candidate is set yet.)
+                ! Keep the farthest candidate found so far, as a fallback in ...
+                ! ... case none satisfies the criterion below.  (Fortran's ...
+                ! ... .or. is not guaranteed to short-circuit, so c0 .eq. 0 ...
+                ! ... is checked in its own "if" to avoid an out-of-bounds ...
+                ! ... Grid % wall_dist(c0) when no candidate is set yet.)
                 if(c0 .eq. 0) then
                   c0 = c_cand
                 else if(Grid % wall_dist(c_cand) > Grid % wall_dist(c0)) then
@@ -556,13 +556,13 @@
           if(fit_ok) then
             t % q(c2) = -dt_dn * Flow % conductivity(c1)
 
-          ! The fit could not resolve a meaningful near-wall gradient
-          ! (typically when t % n(c1) and t % n(c0) are too close to
-          ! each other for the exponential form to bracket).  Molecular
-          ! conductivity times a crude two-point slope would badly
-          ! under-predict the flux in that case, since it ignores
-          ! turbulent transport entirely - fall back to the log-law
-          ! (con_w based) estimate instead, same as the old way.
+          ! The fit could not resolve a meaningful near-wall gradient ...
+          ! ... (typically when t % n(c1) and t % n(c0) are too close to ...
+          ! ... each other for the exponential form to bracket).  Molecular ...
+          ! ... conductivity times a crude two-point slope would badly ...
+          ! ... under-predict the flux in that case, since it ignores ...
+          ! ... turbulent transport entirely - fall back to the log-law ...
+          ! ... (con_w based) estimate instead, same as the old way.
           else if(Turb % model .eq. K_EPS_ZETA_F     .or.  &
                   Turb % model .eq. HYBRID_LES_RANS  .or.  &
                   Turb % model .eq. LES_DYNAMIC      .or.  &
@@ -591,10 +591,10 @@
             Var_Mod_Bnd_Cond_Type(t,c2) .eq. SYMMETRY ) then
           t % n(c2) = t % n(c1)
 
-        ! For bidirectional boundaries, only overwrite the prescribed
-        ! value when actually flowing out; on backflow keep the
-        ! control-file value so Compute_Energy can use it as a
-        ! Dirichlet condition for the incoming fluid.
+        ! For bidirectional boundaries, only overwrite the prescribed ...
+        ! ... value when actually flowing out; on backflow keep the ...
+        ! ... control-file value so Compute_Energy can use it as a ...
+        ! ... Dirichlet condition for the incoming fluid.
         else if( (Var_Mod_Bnd_Cond_Type(t,c2) .eq. PRESSURE .or.  &
                   Var_Mod_Bnd_Cond_Type(t,c2) .eq. INFLOW) .and.  &
                  Flow % v_flux % n(s) .gt. 0.0 ) then
@@ -662,10 +662,10 @@
               Var_Mod_Bnd_Cond_Type(phi,c2) .eq. SYMMETRY ) then
             phi % n(c2) = phi % n(c1)
 
-          ! For bidirectional boundaries, only overwrite the prescribed
-          ! value when actually flowing out; on backflow keep the
-          ! control-file value so Compute_Scalar can use it as a
-          ! Dirichlet condition for the incoming fluid.
+          ! For bidirectional boundaries, only overwrite the prescribed ...
+          ! ... value when actually flowing out; on backflow keep the ...
+          ! ... control-file value so Compute_Scalar can use it as a ...
+          ! ... Dirichlet condition for the incoming fluid.
           else if( (Var_Mod_Bnd_Cond_Type(phi,c2) .eq. PRESSURE .or.  &
                     Var_Mod_Bnd_Cond_Type(phi,c2) .eq. INFLOW) .and.  &
                    Flow % v_flux % n(s) .gt. 0.0 ) then

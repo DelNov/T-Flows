@@ -176,9 +176,9 @@
     m_23_f(c) = m_23_a / vol_e
   end do
 
-  ! Gradients of the test-filtered velocity go to work arrays, not to
-  ! u % x ... w % z, because these keep the gradients of the resolved
-  ! velocity which Compute_Momentum uses in the first outer iteration
+  ! Gradients of the test-filtered velocity go to work arrays, not to ...
+  ! ... u % x ... w % z, because these keep the gradients of the resolved ...
+  ! ... velocity which Compute_Momentum uses in the first outer iteration
   call Flow % Grad(Grid, u_f(-nb:nc), u_f_x(-nb:nc),  &  ! dU/dx
                                       u_f_y(-nb:nc),  &  ! dU/dy
                                       u_f_z(-nb:nc))     ! dU/dz

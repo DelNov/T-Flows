@@ -48,7 +48,7 @@
   bulk       => Flow % bulk
   v_flux     => Flow % v_flux
   vis        => Turb % vis
-  u_mean     => Turb % u_mean    
+  u_mean     => Turb % u_mean
   v_mean     => Turb % v_mean
   w_mean     => Turb % w_mean
   u_mean_abs => Turb % u_mean_abs

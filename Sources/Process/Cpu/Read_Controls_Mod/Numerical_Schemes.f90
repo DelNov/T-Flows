@@ -97,8 +97,8 @@
   call Control % Choi_Correction(Flow % choi_correction, .false.)
   call Control % Gu_Correction  (Flow % gu_correction,   .false.)
 
-  ! Pressure gradients in balance with body forces (for stratified flows;
-  ! best combined with Gu's correction on non-orthogonal grids)
+  ! Pressure gradients in balance with body forces (for stratified flows; ...
+  ! ... best combined with Gu's correction on non-orthogonal grids)
   call Control % Balanced_Pressure_Gradient(Flow % balanced_p_grad,  &
                                             .false., .false.)
   if(Flow % balanced_p_grad .and. First_Proc()) then
@@ -116,11 +116,11 @@
   ! Tolerance and max iterations for computation of gradients with Gauss method
   call Control % Tolerance_For_Gauss_Gradients (Flow % gauss_tol,   .false.)
   call Control % Max_Gauss_Gradients_Iterations(Flow % gauss_miter, .false.)
-  ! Weights of the least squares gradients: inverse_distance_squared
-  ! (weight 1/|d|^2, default, robust on strongly stretched cells) or none
-  ! (all neighbours with weight 1).  With the weights, the values
-  ! extrapolated to walls count more and converge slower, hence 12
-  ! iterations by default
+  ! Weights of the least squares gradients: inverse_distance_squared (weight ...
+  ! ... 1/|d|^2, default, robust on strongly stretched cells) or none (all ...
+  ! ... neighbours with weight 1).  With the weights, the values ...
+  ! ... extrapolated to walls count more and converge slower, hence 12 ...
+  ! ... iterations by default
   call Control % Read_Char_Item('LEAST_SQUARES_GRADIENTS_WEIGHTING',  &
                                 'inverse_distance_squared', name, .false.)
   call String % To_Upper_Case(name)

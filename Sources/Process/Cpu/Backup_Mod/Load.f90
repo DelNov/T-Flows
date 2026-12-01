@@ -219,9 +219,9 @@
       call Backup % Load_Cell_Real(Grid, d, vc, 'p_t2',  Turb % p_t2 )
       call Backup % Load_Cell_Real(Grid, d, vc, 'con_w', Turb % con_w)
 
-      ! Turbulent heat fluxes (and effective viscosity in them), used in
-      ! the buoyancy production of the first time step (older backups
-      ! do not have them, leave them as they are then)
+      ! Turbulent heat fluxes (and effective viscosity in them), used in ...
+      ! ... the buoyancy production of the first time step (older backups ...
+      ! ... do not have them, leave them as they are then)
       call Backup % Load_Log(Comm, d, vc, 'heat_flux_saved', flux_saved)
       if(flux_saved) then
         call Backup % Load_Cell_Real(Grid, d, vc, 'ut',  Turb % ut % n)

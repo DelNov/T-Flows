@@ -125,12 +125,12 @@
       end if
     end do
 
-    ! No sign change anywhere in the sampled range: the target ratio "d"
-    ! is unreachable by this exponential form for any real "b" (e.g. when
-    ! y1 is nearly as far from y0 as y2 is, d approaches or exceeds the
-    ! curve's achievable range of (0,1) for x1<x2).  Bail out now instead
-    ! of silently iterating on an unchanged bracket, which would converge
-    ! to its midpoint b=0 and return a bogus zero derivative.
+    ! No sign change anywhere in the sampled range: the target ratio "d" is ...
+    ! ... unreachable by this exponential form for any real "b" (e.g. when ...
+    ! ... y1 is nearly as far from y0 as y2 is, d approaches or exceeds the ...
+    ! ... curve's achievable range of (0,1) for x1<x2).  Bail out now ...
+    ! ... instead of silently iterating on an unchanged bracket, which would ...
+    ! ... converge to its midpoint b=0 and return a bogus zero derivative.
     if(.not. crossing_found) goto 3
 1   continue
 

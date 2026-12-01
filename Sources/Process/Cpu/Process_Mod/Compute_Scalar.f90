@@ -165,11 +165,11 @@
       a21 = a21  + max(v_flux % n(s), 0.0) * Flow % density(c2)
     end if
 
-    ! Cross diffusion part.  At boundary faces only where the diffusive
-    ! flux is treated implicitly (Dirichlet-type conditions below); with a
-    ! prescribed flux (wall_flux) or a zero flux (symmetry, outflow) the
-    ! whole flux through the face is given, and a correction would add a
-    ! spurious flux on non-orthogonal boundary cells
+    ! Cross diffusion part.  At boundary faces only where the diffusive flux ...
+    ! ... is treated implicitly (Dirichlet-type conditions below); with a ...
+    ! ... prescribed flux (wall_flux) or a zero flux (symmetry, outflow) the ...
+    ! ... whole flux through the face is given, and a correction would add a ...
+    ! ... spurious flux on non-orthogonal boundary cells
     add_cross = .true.
     if(c2 < 0) then
       add_cross =                                                         &
@@ -207,18 +207,18 @@
         A % val(A % dia(c1)) = A % val(A % dia(c1)) + a12
         b(c1)  = b(c1)  + a12 * phi % n(c2)
 
-      ! Ambient, pressure, or inflow (which can locally reverse into
-      ! suction): impose the Dirichlet value only when actually
-      ! flowing in (see the v_flux check)
+      ! Ambient, pressure, or inflow (which can locally reverse into ...
+      ! ... suction): impose the Dirichlet value only when actually ...
+      ! ... flowing in (see the v_flux check)
       else if( (Var_Mod_Bnd_Cond_Type(phi,c2) .eq. AMBIENT  .or.  &
                 Var_Mod_Bnd_Cond_Type(phi,c2) .eq. PRESSURE .or.  &
                 Var_Mod_Bnd_Cond_Type(phi,c2) .eq. INFLOW)        &
               .and. v_flux % n(s) .lt. 0.0) then
         A % val(A % dia(c1)) = A % val(A % dia(c1)) + a12
-        ! Use phi % b(c2), not phi % n(c2): the latter may have been
-        ! overwritten by a zero-gradient extrapolation during a
-        ! previous outflow phase of this same (bidirectional) boundary,
-        ! while phi % b(c2) always retains the original control-file value
+        ! Use phi % b(c2), not phi % n(c2): the latter may have been ...
+        ! ... overwritten by a zero-gradient extrapolation during a ...
+        ! ... previous outflow phase of this same (bidirectional) boundary, ...
+        ! ... while phi % b(c2) always retains the original control-file value
         b(c1)  = b(c1) + a12 * phi % b(c2)
 
       else if(Var_Mod_Bnd_Cond_Type(phi,c2) .eq. WALLFL) then

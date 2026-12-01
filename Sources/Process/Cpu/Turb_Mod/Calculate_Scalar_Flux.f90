@@ -43,8 +43,8 @@
   ! First guess is the flux defined by SGDH !
   !-----------------------------------------!
   if(Turb % scalar_flux_model .eq. SGDH) then
-    ! LES models: turbulent Schmidt number for sub-grid scale
-    ! fluxes, rather than sc_t from the control file
+    ! LES models: turbulent Schmidt number for sub-grid scale ...
+    ! ... fluxes, rather than sc_t from the control file
     sc_tf = sc_t
     if(Turb % Les()) sc_tf = SC_T_LES
 

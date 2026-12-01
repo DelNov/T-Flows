@@ -116,12 +116,12 @@
       A % val(A % dia(c2))  = A % val(A % dia(c2))  + a21
     else if(c2  < 0) then
 
-      ! Inflow: it can locally reverse into suction, so only impose
-      ! the Dirichlet value while actually flowing in.  Use phi % b(c2),
-      ! not phi % n(c2): the latter may have been overwritten by a
-      ! zero-gradient extrapolation during a previous outflow phase of
-      ! this same (bidirectional) boundary, while phi % b(c2) always
-      ! retains the original control-file value.
+      ! Inflow: it can locally reverse into suction, so only impose ...
+      ! ... the Dirichlet value while actually flowing in.  Use phi % b(c2), ...
+      ! ... not phi % n(c2): the latter may have been overwritten by a ...
+      ! ... zero-gradient extrapolation during a previous outflow phase of ...
+      ! ... this same (bidirectional) boundary, while phi % b(c2) always ...
+      ! ... retains the original control-file value.
       if( (Grid % Bnd_Cond_Type(c2) .eq. INFLOW  &
            .and. Flow % v_flux % n(s) .lt. 0.0)) then
         A % val(A % dia(c1)) = A % val(A % dia(c1)) + a12

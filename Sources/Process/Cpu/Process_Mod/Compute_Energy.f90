@@ -228,12 +228,12 @@
       end if
     end if
 
-    ! Cross diffusion part.  At boundary faces only where the diffusive
-    ! flux is treated implicitly (Dirichlet-type conditions below, and
-    ! conjugate heat transfer); with a prescribed flux (wall_flux, or the
-    ! exponential-fit wall) or a zero flux (symmetry, outflow) the whole
-    ! flux through the face is given, and a correction would add a
-    ! spurious flux on non-orthogonal boundary cells
+    ! Cross diffusion part.  At boundary faces only where the diffusive flux ...
+    ! ... is treated implicitly (Dirichlet-type conditions below, and ...
+    ! ... conjugate heat transfer); with a prescribed flux (wall_flux, or ...
+    ! ... the exponential-fit wall) or a zero flux (symmetry, outflow) the ...
+    ! ... whole flux through the face is given, and a correction would add a ...
+    ! ... spurious flux on non-orthogonal boundary cells
     add_cross = .true.
     if(c2 < 0) then
       add_cross =                                                         &
@@ -269,27 +269,27 @@
       A % val(A % pos(2,s)) = A % val(A % pos(2,s)) - a21
     else if(c2 .lt. 0) then
 
-      ! Coefficient between the cell and the boundary.  It is stored for
-      ! the faces in contact with another domain, to which it is sent in
-      ! User_Mod_Interface_Exchange
+      ! Coefficient between the cell and the boundary.  It is stored for ...
+      ! ... the faces in contact with another domain, to which it is sent in ...
+      ! ... User_Mod_Interface_Exchange
       Flow % cht_coef(c2) = con_eff * A % fc(s)
 
       ! Face is in contact with another domain (conjugate heat transfer).
-      ! Resistances of the two cells which face each other act in series,
-      ! and the cell here is coupled with temperature in the cell on the
-      ! other side.  The same coefficient is used in the other domain,
-      ! hence the heat flux is the same on both sides of the contact
+      ! Resistances of the two cells which face each other act in series, ...
+      ! ... and the cell here is coupled with temperature in the cell on the ...
+      ! ... other side.  The same coefficient is used in the other domain, ...
+      ! ... hence the heat flux is the same on both sides of the contact
       if(Flow % cht_coef_nb(c2) .gt. 0.0) then
         a12 = Flow % cht_coef(c2) * Flow % cht_coef_nb(c2)  &
             / (Flow % cht_coef(c2) + Flow % cht_coef_nb(c2))
         A % val(A % dia(c1)) = A % val(A % dia(c1)) + a12
         b(c1) = b(c1) + a12 * Flow % cht_t_nb(c2)
 
-      ! Constant-temperature wall with the improved (exponential-fit)
-      ! near-wall treatment: impose the flux already estimated in
-      ! Update_Boundary_Values from the wall/c1/c0 temperature triplet,
-      ! instead of closing the diffusion coefficient with a log-law
-      ! based con_eff, which this method is meant to bypass
+      ! Constant-temperature wall with the improved (exponential-fit) ...
+      ! ... near-wall treatment: impose the flux already estimated in ...
+      ! ... Update_Boundary_Values from the wall/c1/c0 temperature triplet, ...
+      ! ... instead of closing the diffusion coefficient with a log-law ...
+      ! ... based con_eff, which this method is meant to bypass
       else if(Var_Mod_Bnd_Cond_Type(t, c2) .eq. WALL .and.  &
          Flow % exp_temp_wall) then
         b(c1) = b(c1) + Grid % s(s) * t % q(c2)
@@ -300,18 +300,18 @@
         A % val(A % dia(c1)) = A % val(A % dia(c1)) + a12
         b(c1) = b(c1) + a12 * t % n(c2)
 
-      ! Ambient, pressure, or inflow (which can locally reverse into
-      ! suction): impose the Dirichlet value only when actually
-      ! flowing in (see the v_flux check)
+      ! Ambient, pressure, or inflow (which can locally reverse into ...
+      ! ... suction): impose the Dirichlet value only when actually ...
+      ! ... flowing in (see the v_flux check)
       else if( (Var_Mod_Bnd_Cond_Type(t, c2) .eq. AMBIENT  .or.  &
                 Var_Mod_Bnd_Cond_Type(t, c2) .eq. PRESSURE .or.  &
                 Var_Mod_Bnd_Cond_Type(t, c2) .eq. INFLOW)        &
               .and. v_flux % n(s) .lt. 0.0) then
         A % val(A % dia(c1)) = A % val(A % dia(c1)) + a12
-        ! Use t % b(c2), not t % n(c2): the latter may have been
-        ! overwritten by a zero-gradient extrapolation during a
-        ! previous outflow phase of this same (bidirectional) boundary,
-        ! while t % b(c2) always retains the original control-file value
+        ! Use t % b(c2), not t % n(c2): the latter may have been ...
+        ! ... overwritten by a zero-gradient extrapolation during a ...
+        ! ... previous outflow phase of this same (bidirectional) boundary, ...
+        ! ... while t % b(c2) always retains the original control-file value
         b(c1) = b(c1) + a12 * t % b(c2)
 
       else if(Var_Mod_Bnd_Cond_Type(t, c2) .eq. WALLFL) then
@@ -336,12 +336,12 @@
   !   Explicitly treated diffusion heat fluxes   !
   !   cross diffusion, and heat from interface   !
   !----------------------------------------------!
-  ! The whole explicit flux goes to the right hand side.  (Negative values
-  ! used to go to the diagonal as -q_exp / t, which keeps t positive but
-  ! is not conservative: when q_exp is large compared to the other terms,
-  ! the sink is only partly realised while the source on the other side
-  ! of the face is complete, and heat is created.  Temperature need not be
-  ! positive, so the conservative form is used)
+  ! The whole explicit flux goes to the right hand side.  (Negative values ...
+  ! ... used to go to the diagonal as -q_exp / t, which keeps t positive but ...
+  ! ... is not conservative: when q_exp is large compared to the other ...
+  ! ... terms, the sink is only partly realised while the source on the ...
+  ! ... other side of the face is complete, and heat is created. ...
+  ! ... Temperature need not be positive, so the conservative form is used)
   do c = Cells_In_Domain_And_Buffers()
 
     ! Total explicit heat flux
@@ -365,8 +365,8 @@
       end if
     end if
   end do
-  ! Work arrays span the biggest of all the domains, pass the section
-  ! which belongs to this one, as the called procedure sizes it by the grid
+  ! Work arrays span the biggest of all the domains, pass the section ...
+  ! ... which belongs to this one, as the called procedure sizes it by the grid
   call Numerics_Mod_Inertial_Term(                              &
                  t,                                             &
                  cap_dens(-Grid % n_bnd_cells:Grid % n_cells),  &

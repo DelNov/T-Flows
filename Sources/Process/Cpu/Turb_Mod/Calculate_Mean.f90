@@ -17,7 +17,7 @@
   integer                   :: c, n, sc, reg
   real, contiguous, pointer :: u_mean(:), v_mean(:), w_mean(:),  &
                                p_mean(:), t_mean(:), q_mean(:), u_mean_abs(:), &
-                               w_mean_abs(:) 
+                               w_mean_abs(:)
   real, contiguous, pointer :: kin_mean (:), eps_mean(:),  &
                                zeta_mean(:), f22_mean(:), omega_mean(:)
   real, contiguous, pointer :: uu_res(:), vv_res(:), ww_res(:),  &
@@ -172,10 +172,10 @@
       end do
     end do
 
-    ! Mean temperature and heat flux at boundaries.  Wall heat flux is
-    ! defined in boundary cells only, and gradients of the mean temperature
-    ! next to a wall, as well as the mean wall temperature, need its value
-    ! in boundary cells too.
+    ! Mean temperature and heat flux at boundaries.  Wall heat flux is ...
+    ! ... defined in boundary cells only, and gradients of the mean ...
+    ! ... temperature next to a wall, as well as the mean wall temperature, ...
+    ! ... need its value in boundary cells too.
     if(Flow % heat_transfer) then
       do reg = Boundary_Regions()
         do c = Cells_In_Region(reg)

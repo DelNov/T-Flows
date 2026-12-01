@@ -152,8 +152,8 @@
     ! Exponential extrapolation of temperature to the walls
     logical :: exp_temp_wall
 
-    ! Conjugate heat transfer; defined in boundary cells which are
-    ! in contact with another domain, see User_Mod_Interface_Exchange
+    ! Conjugate heat transfer; defined in boundary cells which are ...
+    ! ... in contact with another domain, see User_Mod_Interface_Exchange
     real, allocatable :: cht_coef(:)     !! coefficient between cell and
                                          !! the boundary on this side [W/K]
     real, allocatable :: cht_coef_nb(:)  !! the same in the other domain [W/K]

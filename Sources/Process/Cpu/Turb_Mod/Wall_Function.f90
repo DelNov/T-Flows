@@ -112,10 +112,10 @@
         end if
 
         if(Flow % heat_transfer) then
-          ! Turbulent Prandtl number.  For LES models Prandtl_Turb gives
-          ! the one for sub-grid scale fluxes, but the wall function
-          ! bridges the layer below the first cell centre, where the
-          ! log law holds, so pr_t from the control file is used for them
+          ! Turbulent Prandtl number.  For LES models Prandtl_Turb gives ...
+          ! ... the one for sub-grid scale fluxes, but the wall function ...
+          ! ... bridges the layer below the first cell centre, where the ...
+          ! ... log law holds, so pr_t from the control file is used for them
           pr_tf = Turb % Prandtl_Turb(c1)
           if(Turb % Les()) pr_tf = pr_t
           pr   = Flow % Prandtl_Numb(c1)          ! laminar Prandtl number
@@ -127,11 +127,12 @@
             beta = 0.0
           end if
 
-          ! For y+ tending to zero, the expression below tends to molecular
-          ! conductivity, but gives zero for y+ exactly zero.  With fluid at
-          ! rest (y+ is zero at all walls) no heat could then enter through
-          ! a wall with prescribed temperature, and a flow driven by buoyancy
-          ! alone would never start.  Hence, the limit is set explicitly.
+          ! For y+ tending to zero, the expression below tends to molecular ...
+          ! ... conductivity, but gives zero for y+ exactly zero.  With ...
+          ! ... fluid at rest (y+ is zero at all walls) no heat could then ...
+          ! ... enter through a wall with prescribed temperature, and a flow ...
+          ! ... driven by buoyancy alone would never start.  Hence, the ...
+          ! ... limit is set explicitly.
           if(Turb % y_plus(c1) < NANO) then
             Turb % con_w(c1) = Flow % conductivity(c1)
           else
@@ -254,8 +255,8 @@
         if(Flow % n_scalars > 0) then
           sc   = Flow % Schmidt_Numb(c1)          ! laminar Schmidt number
 
-          ! Turbulent Schmidt number from the control file, also for LES
-          ! models, for the same reason as pr_tf above
+          ! Turbulent Schmidt number from the control file, also for LES ...
+          ! ... models, for the same reason as pr_tf above
           sc_tf = sc_t
 
           beta = Turb % Beta_Scalar(sc, sc_tf)

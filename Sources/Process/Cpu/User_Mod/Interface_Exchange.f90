@@ -98,8 +98,8 @@
                                   Flow(d2) % pnt_grid % wall_dist,  &
                                   WD)
 
-      ! Send coefficients between cells and the contact.  (They
-      ! are stored in boundary cells, hence boundary is true.)
+      ! Send coefficients between cells and the contact.  (They ...
+      ! ... are stored in boundary cells, hence boundary is true.)
       call Interface_Mod_Exchange(inter(d1, d2),         &
                                   Flow(d1) % cht_coef,   &
                                   Flow(d2) % cht_coef,   &
@@ -148,8 +148,8 @@
         !   Implementation of your model comes here   !
         !---------------------------------------------!
 
-        ! Coefficients are known: pass what Compute_Energy needs to couple
-        ! domain 1 with domain 2, and set temperature at the contact
+        ! Coefficients are known: pass what Compute_Energy needs to couple ...
+        ! ... domain 1 with domain 2, and set temperature at the contact
         if(a1 .gt. 0.0 .and. a2 .gt. 0.0) then
           Flow(d1) % cht_coef_nb(bc1) = a2
           Flow(d1) % cht_t_nb(bc1)    = t2
@@ -193,8 +193,8 @@
         !   Implementation of your model comes here   !
         !---------------------------------------------!
 
-        ! Coefficients are known: pass what Compute_Energy needs to couple
-        ! domain 2 with domain 1, and set temperature at the contact
+        ! Coefficients are known: pass what Compute_Energy needs to couple ...
+        ! ... domain 2 with domain 1, and set temperature at the contact
         if(a1 .gt. 0.0 .and. a2 .gt. 0.0) then
           Flow(d2) % cht_coef_nb(bc2) = a1
           Flow(d2) % cht_t_nb(bc2)    = t1

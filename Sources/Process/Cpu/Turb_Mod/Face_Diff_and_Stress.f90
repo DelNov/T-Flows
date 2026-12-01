@@ -46,8 +46,8 @@
 
   if(Turb % model .ne. NO_TURBULENCE_MODEL .and.  &
      Turb % model .ne. DNS) then
-    ! LES models: turbulent Schmidt number for sub-grid scale
-    ! fluxes, rather than sc_t from the control file
+    ! LES models: turbulent Schmidt number for sub-grid scale ...
+    ! ... fluxes, rather than sc_t from the control file
     sc_tf = sc_t
     if(Turb % Les()) sc_tf = SC_T_LES
 
@@ -55,11 +55,11 @@
         + (1.0-Grid % fw(s)) * Turb % vis_t(c2) / sc_tf
   end if
 
-  ! Hybrid LES/RANS: maximum of RANS and SGS viscosity in whole domain,
-  ! with sc_t from the control file in the RANS zone, and the LES value
-  ! in the LES zone, by the same criterion which switches the model from
-  ! RANS to LES (the same is done for turbulent Prandtl number in
-  ! Face_Cond_And_Stress)
+  ! Hybrid LES/RANS: maximum of RANS and SGS viscosity in whole domain, ...
+  ! ... with sc_t from the control file in the RANS zone, and the LES value ...
+  ! ... in the LES zone, by the same criterion which switches the model from ...
+  ! ... RANS to LES (the same is done for turbulent Prandtl number in ...
+  ! ... Face_Cond_And_Stress)
   if(Turb % model .eq. HYBRID_LES_RANS) then
     sc_t1 = sc_t
     sc_t2 = sc_t
@@ -78,10 +78,10 @@
         + (1.0-Grid % fw(s)) * Turb % vis_t_eff(c2) / sc_tf
   end if
 
-  ! Turbulent Schmidt number taken equal to the turbulent Prandtl number
-  ! of the energy equation (see Face_Cond_And_Stress): Kays and Crawford
-  ! for RANS models and in the RANS zone of hybrid LES/RANS, the LES value
-  ! for LES models and in the LES zone of hybrid LES/RANS
+  ! Turbulent Schmidt number taken equal to the turbulent Prandtl number of ...
+  ! ... the energy equation (see Face_Cond_And_Stress): Kays and Crawford ...
+  ! ... for RANS models and in the RANS zone of hybrid LES/RANS, the LES ...
+  ! ... value for LES models and in the LES zone of hybrid LES/RANS
   if(sc_t_from_pr_t .and. Turb % model .ne. NO_TURBULENCE_MODEL  &
                     .and. Turb % model .ne. DNS) then
     if(Turb % Les()) then

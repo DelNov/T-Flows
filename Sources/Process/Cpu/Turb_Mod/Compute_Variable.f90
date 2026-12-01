@@ -203,19 +203,19 @@
         A % val(A % dia(c1)) = A % val(A % dia(c1)) + a12
         b(c1) = b(c1) + a12 * phi % n(c2)
 
-      ! Bidirectional boundaries (and INFLOW, which can locally reverse
-      ! into suction): impose the Dirichlet value only when actually
-      ! flowing in (see the flux check).  Boundary type of the grid, since
-      ! turbulent quantities have no boundary types of their own
+      ! Bidirectional boundaries (and INFLOW, which can locally reverse into ...
+      ! ... suction): impose the Dirichlet value only when actually flowing ...
+      ! ... in (see the flux check).  Boundary type of the grid, since ...
+      ! ... turbulent quantities have no boundary types of their own
       else if( (Grid % Bnd_Cond_Type(c2) .eq. AMBIENT  .or.  &
                 Grid % Bnd_Cond_Type(c2) .eq. PRESSURE .or.  &
                 Grid % Bnd_Cond_Type(c2) .eq. INFLOW)        &
               .and. flux(s) .lt. 0.0) then
         A % val(A % dia(c1)) = A % val(A % dia(c1)) + a12
-        ! Use phi % b(c2), not phi % n(c2): the latter may have been
-        ! overwritten by a zero-gradient extrapolation during a
-        ! previous outflow phase of this same (bidirectional) boundary,
-        ! while phi % b(c2) always retains the original control-file value
+        ! Use phi % b(c2), not phi % n(c2): the latter may have been ...
+        ! ... overwritten by a zero-gradient extrapolation during a ...
+        ! ... previous outflow phase of this same (bidirectional) boundary, ...
+        ! ... while phi % b(c2) always retains the original control-file value
         b(c1)  = b(c1) + a12 * phi % b(c2)
 
       end if

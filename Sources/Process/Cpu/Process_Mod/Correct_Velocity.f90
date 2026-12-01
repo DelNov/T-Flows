@@ -169,12 +169,12 @@
 
   if(Flow % has_ambient .and. .not. Flow % reached_ambient_pressure) then
 
-    ! At boundaries, p (interior cell value) asymptotically reaches the
-    ! ambient value prescribed in pp at the boundary.  Compare the
-    ! interior cell (c1), which is the one actually evolving towards
-    ! that value, not the boundary cell (c2), whose p and pp are both
-    ! set once from the control file and never change afterwards - that
-    ! comparison would be identically zero from the first iteration on.
+    ! At boundaries, p (interior cell value) asymptotically reaches the ...
+    ! ... ambient value prescribed in pp at the boundary.  Compare the ...
+    ! ... interior cell (c1), which is the one actually evolving towards ...
+    ! ... that value, not the boundary cell (c2), whose p and pp are both ...
+    ! ... set once from the control file and never change afterwards - that ...
+    ! ... comparison would be identically zero from the first iteration on.
     max_diff = -HUGE
     do reg = Boundary_Regions()
       if(Grid % region % type(reg) .eq. AMBIENT) then
