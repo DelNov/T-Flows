@@ -24,9 +24,8 @@
   call Turb % Alias_Stresses    (uu, vv, ww, uv, uw, vw)
   call Turb % Alias_K_Eps_Zeta_F(kin, eps, zeta, f22)
 
-  call Flow % Grad_Variable(u)
-  call Flow % Grad_Variable(v)
-  call Flow % Grad_Variable(w)
+  ! Velocity gradients are up to date: this is called from Main_Turb
+  ! only, after Calculate_Shear_And_Vorticity which computes them
 
   if( Turb % model .eq. K_EPS        .or.  &
       Turb % model .eq. K_EPS_ZETA_F) then
