@@ -76,9 +76,7 @@
     end do
 
   else if(Turb % heat_flux_model .eq. AFM) then
-    call Flow % Grad_Variable(Flow % u)
-    call Flow % Grad_Variable(Flow % v)
-    call Flow % Grad_Variable(Flow % w)
+    ! Velocity gradients are up to date (Calculate_Shear_And_Vorticity)
 
     do c = Cells_In_Domain_And_Buffers()
       ut % n(c) = -Turb % c_theta * Turb % t_scale(c)        &

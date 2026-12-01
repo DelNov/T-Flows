@@ -34,8 +34,7 @@
   integer                      :: nt, ni, nb
   real                         :: alfa, beta, rho, rho_old, bnrm2, res
   integer                      :: i, j, k, iter
-  real                         :: sum_a, fn
-  integer                      :: sum_n
+  real                         :: rms, x_min, x_max
   real,    contiguous, pointer :: p1(:), q1(:), r1(:), d(:), d_inv(:)
   real,    contiguous, pointer :: a_val(:)
   integer, contiguous, pointer :: a_col(:), a_row(:), a_dia(:)
@@ -56,32 +55,11 @@
 
   res = 0.0
 
-  !--------------------------!
-  !   Normalize the system   !
-  !--------------------------!
-  sum_a = 0.0
-  sum_n = 0
-  !$omp parallel do private(i) shared(a_val, a_dia)  &
-  !$omp reduction(+ : sum_a) reduction(+ : sum_n)
-  do i = 1, ni
-    sum_a = sum_a + a_val(a_dia(i))
-    sum_n = sum_n + 1
-  end do
-  !$omp end parallel do
-
-  call Global % Sum_Real(sum_a)
-  call Global % Sum_Int (sum_n)  ! this is stored somewhere, check
-
-  sum_a = sum_a / sum_n
-  fn = 1.0 / sum_a
-  !$omp parallel do private(i, j) shared(a_row, a_val, b, fn)
-  do i = 1, nt
-    do j = a_row(i), a_row(i+1)-1
-      a_val(j) = a_val(j) * fn
-    end do
-    b(i) = b(i) * fn
-  end do
-  !$omp end parallel do
+  ! The system used to be normalized here (A and b divided by the mean of
+  ! the main diagonal) and de-normalized at the end.  That took two passes
+  ! through the matrix in each call and changed nothing, because the
+  ! preconditioned iterations and the residual normalized with the main
+  ! diagonal (Normalized_Root_Mean_Square) are invariant to such scaling.
 
   !---------------------!
   !   Preconditioning   !
@@ -201,21 +179,38 @@
     !   x = x + alfa p    !
     !   r = r - alfa Ap   !
     !---------------------!
-    !$omp parallel do private(i) shared(x, r1, p1, q1, alfa)
+    ! In the same sweep, accumulate the sums for the convergence check.
+    ! These are the same operations, in the same order, as in function
+    ! Normalized_Root_Mean_Square, but without another pass through r
+    ! and x, and with one global reduction less
+    rms   = 0.0
+    x_min = +HUGE
+    x_max = -HUGE
+    !$omp parallel do private(i) shared(x, r1, p1, q1, alfa, a_val, a_dia)  &
+    !$omp reduction(+ : rms) reduction(min : x_min) reduction(max : x_max)
     do i = 1, ni
       x (i) = x (i) + alfa * p1(i)
       r1(i) = r1(i) - alfa * q1(i)
+      rms   = rms + r1(i)**2 / a_val(a_dia(i))**2
+      x_min = min(x_min, x(i))
+      x_max = max(x_max, x(i))
     end do
     !$omp end parallel do
 
     !-----------------------!
     !   Check convergence   !
     !-----------------------!
+    call Global % Sum_Real(rms)
+    rms = sqrt(rms)
     if(.not. present(norm)) then
-      res = Nat % Normalized_Root_Mean_Square(ni, r1(1:nt), A, x(1:nt))
+      x_min = -x_min                         ! min(x) = -max(-x), exactly
+      call Global % Max_Reals(x_max, x_min)  ! one reduction for both
+      x_min = -x_min
     else
-      res = Nat % Normalized_Root_Mean_Square(ni, r1(1:nt), A, x(1:nt), norm)
+      x_min = 0.0
+      x_max = norm
     end if
+    res = rms / max(x_max - x_min, TINY)
 
     if(res < tol) goto 1
 
@@ -238,16 +233,6 @@
   !   Refresh the solution vector's buffers   !
   !-------------------------------------------!
   call Grid % Exchange_Cells_Real(x(-nb:ni))
-
-  !-----------------------------!
-  !   De-normalize the system   !
-  !-----------------------------!
-  do i = 1, nt
-    do j = a_row(i), a_row(i+1)-1
-      a_val(j) = a_val(j) / fn
-    end do
-    b(i) = b(i) / fn
-  end do
 
   fin_res = res
   niter   = iter

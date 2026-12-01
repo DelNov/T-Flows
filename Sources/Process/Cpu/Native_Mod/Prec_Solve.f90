@@ -74,15 +74,11 @@
       x(i) = sum * d(i)
     end do
 
-    !$omp parallel do private(i) shared (x, d_inv)
-    do i = 1, ni
-      x(i) = x(i) * d_inv(i)
-    end do
-    !$omp end parallel do
-
-    ! Backward substitution
+    ! Backward substitution.  The scaling with d_inv, which used to be
+    ! a separate sweep over the whole vector, is done here: x(i) still
+    ! holds the forward-substitution value when row i is reached
     do i = ni, 1, -1
-      sum = x(i)
+      sum = x(i) * d_inv(i)
       do j = a_row(i+1) - 1, a_row(i) + 1, -1    ! row down to diagonal
         k = a_col(j)
         if(k .lt. i) exit
