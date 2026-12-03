@@ -69,6 +69,7 @@
   type(Grid_Type), pointer :: Grid
   type(Var_Type),  pointer :: tq, ui, phi
   character(SL)            :: name
+  character(SL)            :: relaxed  ! variables under-relaxed with PISO
   integer                  :: i, sc
 !------------------------[Avoid unused parent warning]-------------------------!
   Unused(Rc)
@@ -264,5 +265,43 @@
       call Control % Blend_System_Matrices(tq % blend_matrix, .false.)
     end if
   end do
+
+  !--------------------------------------------------!
+  !   PISO is meant to run without under-relaxation  !
+  !--------------------------------------------------!
+  !   With PISO there is usually one outer iteration per time step, so an   !
+  !   under-relaxation factor below one is never "converged out": it        !
+  !   damps the solution of each time step (e.g. resolved heat fluxes).     !
+  !   OpenFOAM's PIMPLE does not relax the final outer iteration for this   !
+  !   reason.  Here the user is only warned, the values are kept.           !
+  !   Turbulence quantities are not checked: they are solved once per time  !
+  !   step after the PISO loop, and the PISO benchmarks (hybrid and LES     !
+  !   channels) pass with their under-relaxation at 0.4 - 0.7.              !
+  !-------------------------------------------------------------------------!
+  if(Flow % p_m_coupling .eq. PISO) then
+    relaxed = ''
+    if(min(Flow % u % urf, Flow % v % urf, Flow % w % urf) < 1.0)  &
+      relaxed = trim(relaxed) // ' momentum'
+    if(Flow % pp % urf < 1.0) relaxed = trim(relaxed) // ' pressure'
+    if(Flow % heat_transfer) then
+      if(Flow % t % urf < 1.0) relaxed = trim(relaxed) // ' energy'
+    end if
+    do sc = 1, Flow % n_scalars
+      if(Flow % scalar(sc) % urf < 1.0) then
+        relaxed = trim(relaxed) // ' scalars'
+        exit
+      end if
+    end do
+    if(len_trim(relaxed) > 0) then
+      call Message % Warning(72,                                             &
+        'PISO is used, but under-relaxation factors are below 1.0 for:'//    &
+        trim(relaxed)//'. \n With one outer iteration per time step this '// &
+        'damps the solution in every time step (resolved heat fluxes '//     &
+        'were 20-40 % off in tests). \n Consider setting the '//             &
+        'under-relaxation for momentum, pressure, energy and scalars '//     &
+        'to 1.0.',                                                           &
+        file=__FILE__, line=__LINE__, one_proc=.true.)
+    end if
+  end if
 
   end subroutine
