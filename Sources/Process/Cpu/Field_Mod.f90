@@ -183,6 +183,7 @@
 
     ! Pressure velocity coupling algorithm
     integer :: p_m_coupling, i_corr, n_piso_corrections
+    real    :: piso_tol    !! adaptive PISO tolerance (0 = off)
     logical :: inside_piso_loop
     logical :: choi_correction
     logical :: gu_correction

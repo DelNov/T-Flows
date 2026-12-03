@@ -90,6 +90,8 @@
 
   if( Flow % p_m_coupling .eq. PISO) then
     call Control % Number_Of_Piso_Corrections(Flow % n_piso_corrections)
+    call Control % Read_Real_Item('PISO_TOLERANCE', 0.0,  &
+                                  Flow % piso_tol, .true.)
     Flow % inside_piso_loop = .false.
   end if
 
