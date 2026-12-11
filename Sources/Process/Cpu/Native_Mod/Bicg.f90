@@ -69,20 +69,25 @@
   !---------------------------------------!
   sum_a = 0.0
   sum_n = 0
+  !$omp parallel do private(i) shared(a_val, a_dia)  &
+  !$omp reduction(+ : sum_a) reduction(+ : sum_n)
   do i = 1, ni
     sum_a = sum_a + a_val(a_dia(i))
     sum_n = sum_n + 1
   end do
+  !$omp end parallel do
   call Global % Sum_Real(sum_a)
   call Global % Sum_Int (sum_n)
   sum_a = sum_a / sum_n
   fn = 1.0 / sum_a
+  !$omp parallel do private(i, j) shared(a_row, a_val, b, fn)
   do i = 1, nt
     do j = a_row(i), a_row(i+1)-1
       a_val(j) = a_val(j) * fn
     end do
     b(i) = b(i) * fn
   end do
+  !$omp end parallel do
 
   call Nat % Prec_Form(ni, A, d(1:nt), d_inv(1:nt), prec)
 
@@ -109,91 +114,114 @@
   end if
 
   ! Shadow residual and initial vectors
+  !$omp parallel do private(i) shared(rt, r, p, v)
   do i = 1, ni
     rt(i) = r(i)
     p (i) = 0.0
     v (i) = 0.0
   end do
+  !$omp end parallel do
 
   do iter = 1, miter
 
     rho = 0.0
+    !$omp parallel do private(i) shared(rt, r) reduction(+ : rho)
     do i = 1, ni
       rho = rho + rt(i) * r(i)
     end do
+    !$omp end parallel do
     call Global % Sum_Real(rho)
     if(rho .eq. 0.0) exit             ! breakdown
 
     if(iter .eq. 1) then
+      !$omp parallel do private(i) shared(p, r)
       do i = 1, ni
         p(i) = r(i)
       end do
+      !$omp end parallel do
     else
       beta = (rho / rho_old) * (alfa / omega)
+      !$omp parallel do private(i) shared(p, r, v, beta, omega)
       do i = 1, ni
         p(i) = r(i) + beta * (p(i) - omega * v(i))
       end do
+      !$omp end parallel do
     end if
 
     ! ph = M^-1 p ;  v = A ph
     call Nat % Prec_Solve(ni, A, d(1:nt), d_inv(1:nt), ph(1:nt), p(1:nt), prec)
     call Grid % Exchange_Cells_Real(ph(-nb:ni))
+    !$omp parallel do private(i, j) shared(v, ph, a_row, a_col, a_val)
     do i = 1, ni
       v(i) = 0.0
       do j = a_row(i), a_row(i+1)-1
         v(i) = v(i) + a_val(j) * ph(a_col(j))
       end do
     end do
+    !$omp end parallel do
 
     rv = 0.0
+    !$omp parallel do private(i) shared(rt, v) reduction(+ : rv)
     do i = 1, ni
       rv = rv + rt(i) * v(i)
     end do
+    !$omp end parallel do
     call Global % Sum_Real(rv)
     if(rv .eq. 0.0) exit              ! breakdown
     alfa = rho / rv
 
     ! s = r - alfa v
+    !$omp parallel do private(i) shared(s, r, v, alfa)
     do i = 1, ni
       s(i) = r(i) - alfa * v(i)
     end do
+    !$omp end parallel do
     if(.not. present(norm)) then
       res = Nat % Normalized_Root_Mean_Square(ni, s(1:nt), A, x(1:nt))
     else
       res = Nat % Normalized_Root_Mean_Square(ni, s(1:nt), A, x(1:nt), norm)
     end if
     if(res < tol) then
+      !$omp parallel do private(i) shared(x, ph, alfa)
       do i = 1, ni
         x(i) = x(i) + alfa * ph(i)
       end do
+      !$omp end parallel do
       goto 1
     end if
 
     ! sh = M^-1 s ;  t = A sh
     call Nat % Prec_Solve(ni, A, d(1:nt), d_inv(1:nt), sh(1:nt), s(1:nt), prec)
     call Grid % Exchange_Cells_Real(sh(-nb:ni))
+    !$omp parallel do private(i, j) shared(t, sh, a_row, a_col, a_val)
     do i = 1, ni
       t(i) = 0.0
       do j = a_row(i), a_row(i+1)-1
         t(i) = t(i) + a_val(j) * sh(a_col(j))
       end do
     end do
+    !$omp end parallel do
 
     tt = 0.0
     ts = 0.0
+    !$omp parallel do private(i) shared(t, s)  &
+    !$omp reduction(+ : tt) reduction(+ : ts)
     do i = 1, ni
       tt = tt + t(i) * t(i)
       ts = ts + t(i) * s(i)
     end do
+    !$omp end parallel do
     call Global % Sum_Real(tt)
     call Global % Sum_Real(ts)
     omega = 0.0
     if(tt .gt. 0.0) omega = ts / tt
 
+    !$omp parallel do private(i) shared(x, r, ph, sh, s, t, alfa, omega)
     do i = 1, ni
       x(i) = x(i) + alfa * ph(i) + omega * sh(i)
       r(i) = s(i) - omega * t(i)
     end do
+    !$omp end parallel do
 
     if(.not. present(norm)) then
       res = Nat % Normalized_Root_Mean_Square(ni, r(1:nt), A, x(1:nt))
@@ -212,12 +240,14 @@
   !----------------------------------!
 1 continue
   call Grid % Exchange_Cells_Real(x(-nb:ni))
+  !$omp parallel do private(i, j) shared(a_row, a_val, b, fn)
   do i = 1, nt
     do j = a_row(i), a_row(i+1)-1
       a_val(j) = a_val(j) / fn
     end do
     b(i) = b(i) / fn
   end do
+  !$omp end parallel do
 
   fin_res = res
   niter   = iter
