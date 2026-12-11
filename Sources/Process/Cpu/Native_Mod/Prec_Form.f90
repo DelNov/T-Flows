@@ -25,8 +25,8 @@
                                                       !! matrix
   character(SL),             intent(in)  :: prec      !! preconditioner
 !-----------------------------------[Locals]-----------------------------------!
-  real                          :: sum
-  integer                       :: i, j, k
+  real                          :: sum, a_ki
+  integer                       :: i, j, k, jj
   integer, contiguous,  pointer :: a_col(:), a_row(:), a_dia(:)
   real,    contiguous,  pointer :: a_val(:)
 !------------------------[Avoid unused parent warning]-------------------------!
@@ -71,7 +71,17 @@
       do j = a_row(i) + 1, a_row(i+1) - 1  ! row from the diagonal on
         k = a_col(j)
         if(k .gt. i) exit
-        sum = sum - d(k) * a_val(j) * a_val(j)
+        ! DILU: a(i,k) * a(k,i) / d(k); for symmetric matrices this is the
+        ! same as the original a(i,k)**2, for non-symmetric ones it is the
+        ! correct value (a(i,k)**2 made the preconditioner indefinite)
+        a_ki = a_val(j)
+        do jj = a_row(k) + 1, a_row(k+1) - 1
+          if(a_col(jj) .eq. i) then
+            a_ki = a_val(jj)
+            exit
+          end if
+        end do
+        sum = sum - d(k) * a_val(j) * a_ki
       end do
       d_inv(i) = sum
       d(i)     = 1.0 / sum
