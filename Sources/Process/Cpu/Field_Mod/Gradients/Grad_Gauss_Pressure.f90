@@ -30,8 +30,9 @@
   type(Var_Type),    target :: p     !! pressure or pressure correction
 !----------------------------------[Locals]------------------------------------!
   type(Grid_Type),     pointer :: Grid
-  integer                      :: s, c, c1, c2, iter, reg
+  integer                      :: s, c, c1, cn, iter, reg, i_fac
   integer, contiguous, pointer :: c_computed(:), c_visited(:), faces_c(:,:)
+  integer, contiguous, pointer :: cells_f(:,:), cells_n_faces(:)
   real,    contiguous, pointer :: p_x(:), p_y(:), p_z(:)
 !------------------------------[Local parameters]------------------------------!
   integer, parameter :: YES = 1
@@ -44,12 +45,14 @@
 
   ! Take alias
   ! OpenMP doesn't unerstand Fortran's members (%), that's ...
-  ! ... why aliases for faces_c, p_x, p_y and p_z are needed
-  Grid    => Flow % pnt_grid
-  faces_c => Grid % faces_c
-  p_x     => p % x
-  p_y     => p % y
-  p_z     => p % z
+  ! ... why aliases for faces_c, cells_f, p_x, p_y and p_z are needed
+  Grid          => Flow % pnt_grid
+  faces_c       => Grid % faces_c
+  cells_f       => Grid % cells_f
+  cells_n_faces => Grid % cells_n_faces
+  p_x           => p % x
+  p_y           => p % y
+  p_z           => p % z
 
   ! Initialize with some gradients with the most robust and reliable tool
   ! you have at your disposal - least square cell-based method.  These
@@ -99,27 +102,28 @@
   !------------------------------------------------!
   do iter = 1, 3
 
-    ! Browse through faces to find the cells which need ...
-    ! ... updating, and accumulate gradients in them as well
-    !$omp parallel do                                            &
-    !$omp private(s, c1, c2)                                     &
-    !$omp shared(faces_c, c_computed, c_visited, p_x, p_y, p_z)
-    do s = Faces_In_Domain_And_At_Buffers()
-      c1 = faces_c(1, s)
-      c2 = faces_c(2, s)
-
-      if(c_computed(c1) .eq. NO .and. c_computed(c2) .eq. YES) then
-        p_x(c1) = p_x(c1) + p_x(c2)
-        p_y(c1) = p_y(c1) + p_y(c2)
-        p_z(c1) = p_z(c1) + p_z(c2)
-        c_visited(c1) = c_visited(c1) + 1
-      end if
-
-      if(c_computed(c2) .eq. NO .and. c_computed(c1) .eq. YES) then
-        p_x(c2) = p_x(c2) + p_x(c1)
-        p_y(c2) = p_y(c2) + p_y(c1)
-        p_z(c2) = p_z(c2) + p_z(c1)
-        c_visited(c2) = c_visited(c2) + 1
+    ! Browse through cells which need updating, and accumulate ...
+    ! ... gradients from their computed neighbours over inside faces
+    ! (Browsing through faces and adding to both c1 and c2 was a race
+    !  condition with OpenMP; here each thread writes only into its
+    !  own cell, and only reads from the cells which are computed)
+    !$omp parallel do                                               &
+    !$omp private(c, i_fac, s, cn)                                  &
+    !$omp shared(cells_n_faces, cells_f, faces_c, c_computed,       &
+    !$omp        c_visited, p_x, p_y, p_z)
+    do c = Cells_In_Domain()
+      if(c_computed(c) .eq. NO) then
+        do i_fac = 1, cells_n_faces(c)
+          s  = cells_f(i_fac, c)
+          cn = faces_c(1,s) + faces_c(2,s) - c  ! neighbour across face s
+          if(cn < 0) cycle                      ! skip boundary faces
+          if(c_computed(cn) .eq. YES) then
+            p_x(c) = p_x(c) + p_x(cn)
+            p_y(c) = p_y(c) + p_y(cn)
+            p_z(c) = p_z(c) + p_z(cn)
+            c_visited(c) = c_visited(c) + 1
+          end if
+        end do
       end if
     end do
     !$omp end parallel do

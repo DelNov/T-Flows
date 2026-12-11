@@ -29,8 +29,9 @@
     !! z component of the calculated gradient
 !----------------------------------[Locals]------------------------------------!
   real,    contiguous, pointer :: sx(:), sy(:), sz(:), vol(:)
-  integer, contiguous, pointer :: faces_c(:,:)
-  integer                      :: s, c1, c2, c, reg
+  integer, contiguous, pointer :: faces_c(:,:), cells_f(:,:), cells_n_faces(:)
+  integer                      :: s, c1, c, i_fac
+  real                         :: sgn, gx, gy, gz
 !------------------------[Avoid unused parent warning]-------------------------!
   Unused(Flow)
 !==============================================================================!
@@ -39,62 +40,51 @@
 
   ! Take alias
   ! OpenMP doesn't unerstand Fortran's members (%), that's ...
-  ! ... why aliases for faces_c, sx, sy, sz and vol are needed
-  faces_c => Grid % faces_c
-  sx      => Grid % sx
-  sy      => Grid % sy
-  sz      => Grid % sz
-  vol     => Grid % vol
+  ! ... why aliases for faces_c, cells_f, sx, sy, sz and vol are needed
+  faces_c       => Grid % faces_c
+  cells_f       => Grid % cells_f
+  cells_n_faces => Grid % cells_n_faces
+  sx            => Grid % sx
+  sy            => Grid % sy
+  sz            => Grid % sz
+  vol           => Grid % vol
 
   !-----------------------------------------------!
   !   Update gradients from the values at faces   !
   !-----------------------------------------------!
-  !$omp parallel do private(c) shared(phi_x, phi_y, phi_z)
-  do c = Cells_In_Domain()
-    phi_x(c) = 0.0
-    phi_y(c) = 0.0
-    phi_z(c) = 0.0
-  end do
-  !$omp end parallel do
 
-  ! Faces in boundary region first
-  do reg = Boundary_Regions()
-    !$omp parallel do                                              &
-    !$omp private(s, c1)                                           &
-    !$omp shared(faces_c, phi_f, phi_x, phi_y, phi_z, sx, sy, sz)
-    do s = Faces_In_Region(reg)
+  !-------------------------------------------------------------------------!
+  !   Browse through cells, and through the faces of each cell, so that     !
+  !   each thread writes only into its own cell.  (Browsing through faces   !
+  !   and adding to both c1 and c2 was a race condition with OpenMP.)       !
+  !   Face normal points from c1 to c2, hence the sign: minus for c1 (and   !
+  !   for all boundary faces, where the cell inside is always c1), plus     !
+  !   for c2.  The minus in front of all is applied at the end, as before.  !
+  !-------------------------------------------------------------------------!
+  !$omp parallel do                                                  &
+  !$omp private(c, i_fac, s, c1, sgn, gx, gy, gz)                   &
+  !$omp shared(cells_n_faces, cells_f, faces_c,                     &
+  !$omp        phi_f, phi_x, phi_y, phi_z, sx, sy, sz, vol)
+  do c = Cells_In_Domain()
+    gx = 0.0
+    gy = 0.0
+    gz = 0.0
+
+    do i_fac = 1, cells_n_faces(c)
+      s  = cells_f(i_fac, c)
       c1 = faces_c(1,s)
 
-      phi_x(c1) = phi_x(c1) - phi_f(s) * sx(s)
-      phi_y(c1) = phi_y(c1) - phi_f(s) * sy(s)
-      phi_z(c1) = phi_z(c1) - phi_f(s) * sz(s)
+      sgn = 1.0
+      if(c .eq. c1) sgn = -1.0
+
+      gx = gx + sgn * phi_f(s) * sx(s)
+      gy = gy + sgn * phi_f(s) * sy(s)
+      gz = gz + sgn * phi_f(s) * sz(s)
     end do
-    !$omp end parallel do
-  end do
 
-  ! Faces inside the domain
-  !$omp parallel do                                              &
-  !$omp private(s, c1, c2)                                       &
-  !$omp shared(faces_c, phi_f, phi_x, phi_y, phi_z, sx, sy, sz)
-  do s = Faces_In_Domain_And_At_Buffers()
-    c1 = faces_c(1,s)
-    c2 = faces_c(2,s)
-
-    phi_x(c1) = phi_x(c1) - phi_f(s) * sx(s)
-    phi_y(c1) = phi_y(c1) - phi_f(s) * sy(s)
-    phi_z(c1) = phi_z(c1) - phi_f(s) * sz(s)
-
-    phi_x(c2) = phi_x(c2) + phi_f(s) * sx(s)
-    phi_y(c2) = phi_y(c2) + phi_f(s) * sy(s)
-    phi_z(c2) = phi_z(c2) + phi_f(s) * sz(s)
-  end do
-  !$omp end parallel do
-
-  !$omp parallel do private(c) shared(phi_x, phi_y, phi_z, vol)
-  do c = Cells_In_Domain()
-    phi_x(c) = -phi_x(c) / vol(c)
-    phi_y(c) = -phi_y(c) / vol(c)
-    phi_z(c) = -phi_z(c) / vol(c)
+    phi_x(c) = -gx / vol(c)
+    phi_y(c) = -gy / vol(c)
+    phi_z(c) = -gz / vol(c)
   end do
   !$omp end parallel do
 

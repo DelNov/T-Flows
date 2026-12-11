@@ -15,10 +15,12 @@
   real,       intent(out)   :: phii(-Grid % n_bnd_cells:Grid % n_cells)
     !! calculated gradient component i
 !-----------------------------------[Locals]-----------------------------------!
-  real,    contiguous, pointer :: dx(:), dy(:), dz(:), grad_c2c(:,:)
-  integer, contiguous, pointer :: faces_c(:,:)
-  integer                      :: s, c1, c2, reg
-  real                         :: dphi1, dphi2
+  real,    contiguous, pointer :: dx(:), dy(:), dz(:), d(:), grad_c2c(:,:)
+  integer, contiguous, pointer :: faces_c(:,:), cells_f(:,:)
+  integer, contiguous, pointer :: cells_n_faces(:), reg_type(:), at_cell(:)
+  integer                      :: s, c, c1, c2, i_fac
+  logical                      :: weighted
+  real                         :: dphi, phii_c
 !-----------------------------[Local parameters]-------------------------------!
   integer, dimension(3,3), parameter :: MAP = reshape((/ 1, 4, 5,  &
                                                          4, 2, 6,  &
@@ -31,60 +33,58 @@
 
   ! Take alias
   ! OpenMP doesn't unerstand Fortran's members (%), that's why ...
-  ! ... aliases for faces_c, grad_c2c, dx, dy and dz are needed
-  dx       => Grid % dx
-  dy       => Grid % dy
-  dz       => Grid % dz
-  grad_c2c => Flow % grad_c2c
-  faces_c  => Grid % faces_c
+  ! ... aliases for faces_c, cells_f, grad_c2c, dx, dy, dz, etc. are needed
+  dx            => Grid % dx
+  dy            => Grid % dy
+  dz            => Grid % dz
+  d             => Grid % d
+  grad_c2c      => Flow % grad_c2c
+  faces_c       => Grid % faces_c
+  cells_f       => Grid % cells_f
+  cells_n_faces => Grid % cells_n_faces
+  reg_type      => Grid % region % type
+  at_cell       => Grid % region % at_cell
+  weighted      =  Flow % least_weighted
 
   ! Initialize gradients
+  ! (buffer cells are not computed here, they are refreshed by the caller)
   phii(1:Grid % n_cells) = 0.
 
-  ! On the boundaries update only c1 - if not symmetry
-  do reg = Boundary_Regions()
-    if(Grid % region % type(reg) .ne. SYMMETRY) then
-      !$omp parallel do                                       &
-      !$omp private(s, c1, c2, dphi1)                         &
-      !$omp shared(faces_c, grad_c2c, dx, dy, dz, phi, phii)
-      do s = Faces_In_Region(reg)
-        c1 = faces_c(1,s)
-        c2 = faces_c(2,s)
+  !-------------------------------------------------------------------------!
+  !   Browse through cells, and through the faces of each cell, so that     !
+  !   each thread writes only into its own cell.  (Browsing through faces   !
+  !   and adding to both c1 and c2 was a race condition with OpenMP; the    !
+  !   GPU version computes gradients cell-wise for the same reason.)  For   !
+  !   a cell which is the second cell of face s, both dphi and d_s change   !
+  !   sign, so their product is the same as for the first cell.             !
+  !-------------------------------------------------------------------------!
+  !$omp parallel do                                                  &
+  !$omp private(c, i_fac, s, c1, c2, dphi, phii_c)                  &
+  !$omp shared(cells_n_faces, cells_f, faces_c, reg_type, at_cell,  &
+  !$omp        weighted, d, dx, dy, dz, grad_c2c, phi, phii)
+  do c = Cells_In_Domain()
+    phii_c = 0.0
 
-        dphi1 = phi(c2)-phi(c1)
-        if(Flow % least_weighted) dphi1 = dphi1 / Grid % d(s)**2
+    do i_fac = 1, cells_n_faces(c)
+      s  = cells_f(i_fac, c)
+      c1 = faces_c(1,s)
+      c2 = faces_c(2,s)
 
-        phii(c1) = phii(c1)                                   &
-                 + dphi1 * (  grad_c2c(MAP(i,1),c1) * dx(s)   &
-                            + grad_c2c(MAP(i,2),c1) * dy(s)   &
-                            + grad_c2c(MAP(i,3),c1) * dz(s))
-      end do
-      !$omp end parallel do
-    end if  ! symmetry
-  end do
+      ! On the boundaries skip symmetry
+      if(c2 < 0) then
+        if(reg_type(at_cell(c2)) .eq. SYMMETRY) cycle
+      end if
 
-  ! Inside the domain
-  !$omp parallel do                                       &
-  !$omp private(s, c1, c2, dphi1, dphi2)                  &
-  !$omp shared(faces_c, grad_c2c, dx, dy, dz, phi, phii)
-  do s = Faces_In_Domain_And_At_Buffers()
-    c1 = faces_c(1,s)
-    c2 = faces_c(2,s)
+      dphi = phi(c2) - phi(c1)
+      if(weighted) dphi = dphi / d(s)**2
 
-    dphi1 = phi(c2)-phi(c1)
-    if(Flow % least_weighted) dphi1 = dphi1 / Grid % d(s)**2
-    dphi2 = phi(c2)-phi(c1)
-    if(Flow % least_weighted) dphi2 = dphi2 / Grid % d(s)**2
+      phii_c = phii_c                                     &
+             + dphi * (  grad_c2c(MAP(i,1),c) * dx(s)    &
+                       + grad_c2c(MAP(i,2),c) * dy(s)    &
+                       + grad_c2c(MAP(i,3),c) * dz(s))
+    end do
 
-    phii(c1) = phii(c1)                                   &
-             + dphi1 * (  grad_c2c(MAP(i,1),c1) * dx(s)   &
-                        + grad_c2c(MAP(i,2),c1) * dy(s)   &
-                        + grad_c2c(MAP(i,3),c1) * dz(s))
-
-    phii(c2) = phii(c2)                                   &
-             + dphi2 * (  grad_c2c(MAP(i,1),c2) * dx(s)   &
-                        + grad_c2c(MAP(i,2),c2) * dy(s)   &
-                        + grad_c2c(MAP(i,3),c2) * dz(s))
+    phii(c) = phii_c
   end do
   !$omp end parallel do
 
