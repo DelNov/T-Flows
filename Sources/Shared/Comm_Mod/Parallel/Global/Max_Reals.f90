@@ -54,7 +54,7 @@
   phi_01 = phi(1)
   if(present(phi_02)) phi_02 = phi(2)
   if(present(phi_03)) phi_03 = phi(3)
-  if(present(phi_03)) phi_04 = phi(4)
+  if(present(phi_04)) phi_04 = phi(4)
   if(present(phi_05)) phi_05 = phi(5)
   if(present(phi_06)) phi_06 = phi(6)
   if(present(phi_07)) phi_07 = phi(7)
