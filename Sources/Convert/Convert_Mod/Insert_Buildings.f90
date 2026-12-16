@@ -17,12 +17,51 @@
 !>  ROUGHNESS_ALLOWED   [m]  terrain nodes farther than that from the plane
 !>                           through their neighbors are moved towards it
 !>                           (default: terrain is kept as in the STL file)
-!>  HEIGHT_ABOVE_ROOFS  [m]  zone above the tallest building in which the
-!>                           deformations caused by roofs are absorbed
-!>                           (default: max(0.5 H_max, 5 dz at the roof))
+!>  ZONE_HEIGHT         [m]  height above the ground of the zone in which
+!>                           the node levels of the flat grid are kept and
+!>                           the deformations caused by roofs are absorbed
+!>                           (the node level nearest to it is taken)
+!>  HEIGHT_ABOVE_ROOFS  [m]  alternatively, the height of that zone above
+!>                           the tallest building (default, if neither is
+!>                           given: max(0.5 H_max, 5 dz at the roof))
 !>  Z_SMOOTH_ITERS           iterations of smoothing in z direction at the
 !>                           end (default: environment variable
 !>                           CITY_Z_SMOOTH_ITERS if set, 24 otherwise)
+!>  Z_SMOOTH_DISPLACEMENT    1 (default): the smoothing works on the
+!>                           displacements of the nodes from their terrain
+!>                           following positions, so it spreads the
+!>                           deformations caused by roofs, but keeps the
+!>                           node levels of the flat grid (e.g. the first
+!>                           cells) where there are no such deformations.
+!>                           0: the smoothing works on z coordinates, which
+!>                           also damps the terrain in the upper layers, but
+!>                           makes stretched layers more uniform.
+!>
+!>  Obstacles are recognized by the names of the boundary conditions on
+!>  their bases (HHH is the height above the ground in meters, NNN the
+!>  number of the obstacle, unique among buildings and chimneys):
+!>
+!>  building_HHH_NNN         building (cut out of the grid, flat roof)
+!>  chimney_HHH_NNN_PPP      part of building PPP, standing in a hole of
+!>                           its base, with its own boundary condition on
+!>                           the faces it exposes to the fluid.  Its roof
+!>                           is placed relative to the roof of building
+!>                           PPP, so it is a structure on the roof (HHH
+!>                           above the height of PPP), a dent in the roof
+!>                           (HHH below it, e.g. a pool) or a part of the
+!>                           roof with its own name (HHH equal to it, e.g.
+!>                           an outlet of a stack).  With HHH = 000, the
+!>                           ground in the hole keeps the name (courtyard).
+!>  porosity_HHH_NNN         porous region
+!>
+!>  Without the number (building_HHH, porosity_HHH), all the obstacles in
+!>  that boundary condition are treated as one (they get one number).
+!>  Obstacles at least as tall as the domain (e.g. pillars between floor
+!>  and ceiling) are cut out in their whole height, they have no roof.
+!>
+!>  If the terrain is flat (e.g. a garage, or buildings on a flat ground),
+!>  answer "skip" to the question for the STL file: the ground stays where
+!>  it is in the grid, so no terrain is mapped and no roughness reduced.
 !------------------------------------------------------------------------------!
   implicit none
 !---------------------------------[Arguments]----------------------------------!
@@ -45,6 +84,7 @@
   real, allocatable :: ground_x(:,:), ground_y(:,:), ground_z(:,:)
   integer           :: f, fu, i_ver
   real              :: x_min, x_max, y_min, y_max, z_min, z_max, area
+  logical           :: flat_ground  ! no STL, ground stays as in the grid
 
   ! New variables for phase II: sorting nodes and cells, align where possible
   integer :: a_node_layers, n_node_layers  ! absolute and naive layers
@@ -57,6 +97,7 @@
   integer           :: n_smooth, env_stat
   character(len=16) :: env_val
   real              :: h_above_ins
+  real              :: h_zone_ins
 
   ! Variables defining the vertical distribution of the nodes: the zone ...
   ! ... holding the buildings and a buffer above the tallest of them keeps ...
@@ -93,7 +134,12 @@
   ! New variables for phase III: searching for cells in buildings
   ! (It's more accurate doing this before placing grid on ground)
   integer, allocatable :: cell_in_building(:)
-  integer, allocatable :: cell_in_chimney(:),  node_on_chimney(:)
+  integer, allocatable :: bld_parent(:)           ! building of a chimney
+  integer, allocatable :: bld_bc(:)               ! chimney's b.c. (or 0)
+  real,    allocatable :: bld_roof(:)             ! roof elevations
+  integer              :: pass
+  integer, allocatable :: bc_rank(:)              ! for names without NNN
+  integer              :: max_rank_b, max_rank_p
   character(len=SL)    :: bc_name
   real                 :: height                  ! building height
   integer              :: run, region, dir, cu, cnt, bc
@@ -127,7 +173,7 @@
   integer :: ground_bc
 
   ! New variables for phase VII: insert new boundary faces
-  integer :: fn(6,4), n_f_nod, f_nod(4), s_nod(4)
+  integer :: fn(6,4), f_nod(4), s_nod(4)
   integer :: c1, c2, s
   logical :: c1_on, c2_on
 
@@ -143,6 +189,8 @@
   integer              :: m, j_nod, k_nod
   real, allocatable    :: z_new(:)
   real, allocatable    :: z_ref(:)  ! node elevations before the smoothing
+  real, allocatable    :: z_map(:)  ! terrain following node elevations
+  logical              :: smooth_disp  ! smooth displacements from z_map
   real, parameter      :: MIN_SMOOTH_DZ = 0.5  ! max squeezing of the layers
                                                ! allowed during smoothing
 !------------------------[Avoid unused parent warning]-------------------------!
@@ -184,6 +232,14 @@
   print *, '#------------------------------------------------------------' // &
            '------------'
   name_in = File % Single_Word_From_Keyboard("# STL ground file (with ext.)")
+  bc_name = name_in  ! (just to check for skip, keep file name's case)
+  call String % To_Upper_Case(bc_name)
+  flat_ground = bc_name .eq. 'SKIP'
+  if(flat_ground) then
+    print '(a)', ' # No STL file: the ground is flat, as in the grid'
+  end if
+
+  if(.not. flat_ground) then
   call File % Open_For_Reading_Ascii(name_in, fu)
 
   !--------------------------!
@@ -250,13 +306,16 @@
     print '(a)', ' # the coordinate axes (area of facets differs from the one'
     print '(a)', ' # of the bounding box).'
   end if
+  end if  ! .not. flat_ground
 
   !------------------------------------------------------!
   !   Parameters from the optional file <problem>.ins    !
   !------------------------------------------------------!
   rough_allow = HUGE   ! terrain kept as in the STL file
   h_above_ins = -HUGE  ! default computed below
+  h_zone_ins  = -HUGE  ! default computed below
   n_smooth    = ITERS
+  smooth_disp = .true.
   call get_environment_variable('CITY_Z_SMOOTH_ITERS', env_val,  &
                                 status=env_stat)
   if(env_stat .eq. 0) read(env_val, *) n_smooth
@@ -276,17 +335,27 @@
       select case(Line % tokens(1))
         case('ROUGHNESS_ALLOWED')
           read(Line % tokens(2), *) rough_allow
+        case('ZONE_HEIGHT')
+          read(Line % tokens(2), *) h_zone_ins
         case('HEIGHT_ABOVE_ROOFS')
           read(Line % tokens(2), *) h_above_ins
         case('Z_SMOOTH_ITERS')
           read(Line % tokens(2), *) height_bc  ! %g can write 0 as 0.0
           n_smooth = nint(height_bc)
+        case('Z_SMOOTH_DISPLACEMENT')
+          read(Line % tokens(2), *) height_bc
+          smooth_disp = nint(height_bc) .ne. 0
         case default
           print '(a)', ' # WARNING: unknown key in ' // trim(ins_name) //  &
                        ': ' // trim(Line % tokens(1))
       end select
     end do
     close(fu)
+  else
+    print '(a)', ' # NOTE: No file ' // trim(ins_name) // ', default'
+    print '(a)', ' # parameters are used (zone of buildings, no smoothing'
+    print '(a)', ' # of the terrain).  The .geo script writes this file'
+    print '(a)', ' # for the mesh name it was given (MESH_NAME).'
   end if
 
   !----------------------------------------------------------!
@@ -383,9 +452,12 @@
     else if(bc_name(1:8) .eq. 'CHIMNEY_') then
       read(bc_name(9:11), *, iostat=ios) height_bc
     end if
-    if(ios .eq. 0) max_obstacle_height = max(max_obstacle_height, height_bc)
+    ! Obstacles reaching the top of the domain have no roof in it
+    if(ios .eq. 0 .and. height_bc < z_flat_top - z_flat_bot - MICRO)  &
+      max_obstacle_height = max(max_obstacle_height, height_bc)
   end do
   print '(a38,f12.4)', '# Highest obstacle height [m]:        ', max_obstacle_height
+  print '(a)', ' # (of those with roofs inside the domain)'
 
   !----------------------------------------------!
   !   Elevation of the terrain in each column    !
@@ -394,7 +466,9 @@
   allocate(col_zg(n_cols));  col_zg(:) = 0.0
 
   columns_unmapped = 0
+  if(flat_ground) col_zg(:) = z_flat_bot
   do col = 1, n_cols
+    if(flat_ground) exit
     n = (col-1) * n_node_layers + 1  ! ground node
     ground_found = .false.
     do f = 1, n_ground_facets
@@ -684,16 +758,29 @@
   end do
 
   ! Zone in which roofs are flattened (and the layers of the flat grid ...
-  ! ... kept).  It holds the tallest building and h_above over it.
-  h_above = max(0.5 * max_obstacle_height, 5.0 * dz_bld)
-  if(h_above_ins > -HUGE) h_above = h_above_ins
+  ! ... kept).  It holds the tallest building and h_above over it, or ...
+  ! ... it is given directly by its height (ZONE_HEIGHT), as the nearest ...
+  ! ... node level
   k_zone = -1
-  do lay = 1, n_node_layers - 2
-    if(s_lay(lay) >= max_obstacle_height + h_above - MICRO) then
-      k_zone = lay
-      exit
+  if(h_zone_ins > -HUGE) then
+    k_zone = minloc(abs(s_lay(1:n_node_layers-2) - h_zone_ins), 1)
+    if(s_lay(k_zone) <= max_obstacle_height) then
+      call Message % Error(87,                                            &
+        'ZONE_HEIGHT is not above the tallest building.  Raise it (in ' //  &
+        'the .geo script: the height of the first block).',               &
+        file=__FILE__, line=__LINE__)
     end if
-  end do
+    h_above = s_lay(k_zone) - max_obstacle_height
+  else
+    h_above = max(0.5 * max_obstacle_height, 5.0 * dz_bld)
+    if(h_above_ins > -HUGE) h_above = h_above_ins
+    do lay = 1, n_node_layers - 2
+      if(s_lay(lay) >= max_obstacle_height + h_above - MICRO) then
+        k_zone = lay
+        exit
+      end if
+    end do
+  end if
   if(k_zone .eq. -1) then
     call Message % Error(85,                                              &
       'The zone of buildings (the tallest building and the height '   //  &
@@ -722,9 +809,42 @@
   n_buildings  = 0
   n_porosities = 0
   allocate(cell_in_building(Grid % n_cells));  cell_in_building(:) = 0
-  allocate(cell_in_chimney (Grid % n_cells));  cell_in_chimney (:) = 0
   Assert(allocated(Grid % por));               Grid % por      (:) = 0
   allocate(bld_height(999));                   bld_height      (:) = 0.0
+  allocate(bld_parent(999));                   bld_parent      (:) = 0
+  allocate(bld_bc    (999));                   bld_bc          (:) = 0
+  allocate(bld_roof  (999));                   bld_roof        (:) = -HUGE
+
+  ! Numbers for obstacles named without them (building_HHH, porosity_HHH)
+  allocate(bc_rank(Grid % n_bnd_regions));  bc_rank(:) = 0
+  max_rank_b = 0
+  max_rank_p = 0
+  do bc = Boundary_Regions()
+    bc_name = trim(Grid % region % name(bc))
+    call String % To_Upper_Case(bc_name)
+    if(len_trim(bc_name) < 16) cycle
+    read(bc_name(14:16), *, iostat=ios) region
+    if(ios .ne. 0) cycle
+    if(bc_name(1:9) .eq. 'BUILDING_') max_rank_b = max(max_rank_b, region)
+    if(bc_name(1:8) .eq. 'CHIMNEY_')  max_rank_b = max(max_rank_b, region)
+    if(bc_name(1:9) .eq. 'POROSITY_') max_rank_p = max(max_rank_p, region)
+  end do
+  do bc = Boundary_Regions()
+    bc_name = trim(Grid % region % name(bc))
+    call String % To_Upper_Case(bc_name)
+    if(len_trim(bc_name) .ne. 12) cycle
+    if(bc_name(1:9) .eq. 'BUILDING_') then
+      max_rank_b = max_rank_b + 1
+      bc_rank(bc) = max_rank_b
+    else if(bc_name(1:9) .eq. 'POROSITY_') then
+      max_rank_p = max_rank_p + 1
+      bc_rank(bc) = max_rank_p
+    else
+      cycle
+    end if
+    print '(a,i4)', ' # ' // trim(Grid % region % name(bc)) //  &
+                    ' has no number, all its obstacles get number', bc_rank(bc)
+  end do
 
   do run = FOR_BUILDINGS, FOR_POROSITIES
   ! Browse through cells "on the ground"
@@ -737,7 +857,8 @@
            run .eq. FOR_CHIMNEYS   .and. bc_name(1:7) .eq. 'CHIMNEY'  .or.  &
            run .eq. FOR_POROSITIES .and. bc_name(1:8) .eq. 'POROSITY') then
           if(run .eq. FOR_BUILDINGS .or. run .eq. FOR_POROSITIES) then
-            if(len(trim(bc_name)) .lt. 14) then
+            if(len_trim(bc_name) .lt. 16 .and.  &
+               bc_rank(Grid % cells_bnd_region(dir, c)) .eq. 0) then
               call Message % Error(80,                                     &
                  'This version of Convert % Insert_Building, expects ' //  &
                  'the building number as the part of the name.  You  ' //  &
@@ -750,11 +871,28 @@
                  file=__FILE__, line=__LINE__)
             end if
             read(bc_name(10:12), *) height
-            read(bc_name(14:16), *) region  ! building's or porosity's rank
+            region = bc_rank(Grid % cells_bnd_region(dir, c))
+            if(region .eq. 0) then
+              read(bc_name(14:16), *) region  ! building's or porosity's rank
+            end if
           else if(run .eq. FOR_CHIMNEYS) then
+            if(len_trim(bc_name) .lt. 19) then
+              call Message % Error(81,                                     &
+                 'Chimneys are expected to be named chimney_HHH_NNN_PPP' //  &
+                 ' (HHH height, NNN number of the chimney, unique among ' //  &
+                 'buildings and chimneys, PPP number of the building '    //  &
+                 'it belongs to).  Please fix the .geo script.',              &
+                 file=__FILE__, line=__LINE__)
+            end if
             read(bc_name( 9:11), *) height
-            read(bc_name(13:15), *) region  ! building on which it is mounted
+            read(bc_name(13:15), *) region  ! number of the chimney
+            read(bc_name(17:19), *) bld_parent(region)
+            bld_bc(region) = Grid % cells_bnd_region(dir, c)
           end if
+
+          ! Zero height: nothing to cut out (BUILDING_000 becomes ground, ...
+          ! ... CHIMNEY_000 keeps its name on the ground in the hole)
+          if(height < MICRO) goto 1
           do cu = c, c + n_cell_layers - 1
 
             ! Nodes will be placed at heights s_lay above the ground ...
@@ -762,23 +900,25 @@
             ! ... to its nominal height (it is placed at the exact height in ...
             ! ... Phase V) and each building is at least one cell high.  For ...
             ! ... the rest, take the cells which are below the nominal height.
+            ! Obstacles at least as tall as the domain take all the cells
             n_lay = cu - c  ! number of cells below this one
-            if(n_lay >= k_zone) goto 1
-            if(run .eq. FOR_BUILDINGS) then
+            if(run .eq. FOR_BUILDINGS .or. run .eq. FOR_CHIMNEYS)  &
               bld_height(region) = height
-              if(n_lay > 0 .and.  &
-                 0.5 * (s_lay(n_lay) + s_lay(n_lay+1)) > height) goto 1
-            else
-              if(s_lay(n_lay+1) > height + MICRO) goto 1
+            if(height < s_lay(n_node_layers-1) - MICRO) then
+              if(n_lay >= k_zone) goto 1
+              if(run .eq. FOR_BUILDINGS .or. run .eq. FOR_CHIMNEYS) then
+                if(n_lay > 0 .and.  &
+                   0.5 * (s_lay(n_lay) + s_lay(n_lay+1)) > height) goto 1
+              else
+                if(s_lay(n_lay+1) > height + MICRO) goto 1
+              end if
             end if
 
-            if(run .eq. FOR_BUILDINGS) then
+            ! Chimneys are cut out (and their roofs flattened) like ...
+            ! ... buildings, they differ only in boundary conditions
+            if(run .eq. FOR_BUILDINGS .or. run .eq. FOR_CHIMNEYS) then
               cell_in_building(cu) = region  ! mark cell as in building
               n_buildings = max(n_buildings, region)
-            end if
-
-            if(run .eq. FOR_CHIMNEYS) then
-              cell_in_chimney(cu) = region   ! mark cell as in this chimney
             end if
 
             if(run .eq. FOR_POROSITIES) then
@@ -809,20 +949,6 @@
   end do
   print '(a38,i9)', '# Number of porosities:              ', n_porosities
   print '(a38,i9)', '# Number of cells in porosities:     ', cnt
-
-  !----------------------------!
-  !   Mark nodes on chimneys   !
-  !----------------------------!
-  allocate(node_on_chimney(Grid % n_nodes))
-  node_on_chimney(:) = 0
-  do c = 1, Grid % n_cells
-    if(cell_in_chimney(c) > 0) then
-      do i_nod = 1, Grid % cells_n_nodes(c)  ! mark node as on chimney
-        n = Grid % cells_n(i_nod, c)
-        node_on_chimney(n) = cell_in_chimney(c)
-      end do
-    end if
-  end do
 
   !---------------------------------------------------------------!
   !                                                               !
@@ -876,6 +1002,11 @@
   end do
 
   print '(a38,2f12.4)', '# Layers above zone scaled, min/max: ', r_min, r_max
+
+  ! Keep the terrain following elevations, the final smoothing works ...
+  ! ... on the displacements of the nodes from them (Z_SMOOTH_DISPLACEMENT)
+  allocate(z_map(Grid % n_nodes))
+  z_map(1:Grid % n_nodes) = Grid % zn(1:Grid % n_nodes)
   if(r_min < 1.0 / MAX_SCALE .or. r_max > MAX_SCALE) then
     print '(a)', ' # WARNING: Layers above the zone of buildings are scaled'
     print '(a)', ' # a lot.  Consider moving the top of the domain, or adding'
@@ -915,8 +1046,13 @@
   !------------------------------------------------------!
   !   Find roof elevation for each building and pin it   !
   !   in all the columns (z lines) the building holds    !
+  !   (buildings first, then the chimneys, whose roofs   !
+  !   are placed relative to the roofs of the buildings) !
   !------------------------------------------------------!
+  do pass = 1, 2
   do b = 1, n_buildings
+    if(pass .eq. 1 .and. bld_parent(b) .ne. 0) cycle
+    if(pass .eq. 2 .and. bld_parent(b) .eq. 0) cycle
 
     ! Number of solid cells above the ground cell = roof node level
     top = -1
@@ -934,6 +1070,12 @@
 
     ! A gap in building numbering does not denote an actual building
     if(top .eq. -1) cycle
+
+    ! Obstacles through the whole domain have no roof to flatten
+    if(consistent_roof .and. top .eq. n_cell_layers) then
+      print '(a,i4,a)', ' # ', b, '  reaches the top of the domain, no roof'
+      cycle
+    end if
 
     if(.not. consistent_roof .or. top < 1 .or. top >= n_node_layers-1) then
       print '(a,i5,a)', ' # Building ', b,  &
@@ -967,8 +1109,16 @@
     height   = bld_height(b)   ! nominal height of the building
     z_avg    = zg_avg + height
 
+    ! A chimney follows the roof of its building (if it was placed)
+    if(bld_parent(b) .ne. 0) then
+      if(bld_roof(bld_parent(b)) > -HUGE) then
+        z_avg = bld_roof(bld_parent(b)) + height - bld_height(bld_parent(b))
+      end if
+    end if
+
     ! Roof must stay well above the highest ground under the building
     z_roof = max(z_avg, zg_max + MIN_WALL_FRACTION * height)
+    bld_roof(b) = z_roof
 
     print '(a,i4,i6,i8,3f9.2,4f10.2)', ' # ', b, top, n_roof,  &
           zg_min, zg_avg, zg_max, height, h_meshed,  &
@@ -990,6 +1140,7 @@
     end do
 
   end do  ! through buildings
+  end do  ! passes
 
   !------------------------------------------------------------!
   !   Redistribute nodes in the columns holding pinned roofs   !
@@ -1171,6 +1322,19 @@
     Grid % region % name(1) = 'BUILDING_WALLS'
   end if
 
+  ! Boundary conditions of chimneys after renumbering
+  do b = 1, n_buildings
+    if(bld_bc(b) .eq. 0) cycle
+    bld_bc(b) = 0
+    do bc = Boundary_Regions()
+      bc_name = trim(Grid % region % name(bc))
+      call String % To_Upper_Case(bc_name)
+      if(bc_name(1:8) .ne. 'CHIMNEY_') cycle
+      read(bc_name(13:15), *) region
+      if(region .eq. b) bld_bc(b) = bc
+    end do
+  end do
+
   !------------------------------------------------------------------------!
   !                                                                        !
   !   Phase VII: Insert new boundary faces on building and chimney walls   !
@@ -1183,14 +1347,19 @@
       c2 = Grid % faces_c(2, s)
       if(c2 .gt. 0) then
 
-        c1_on = cell_in_building(c1) .eq. 0 ! .and. cell_in_chimney(c1) .eq. 0
-        c2_on = cell_in_building(c2) .eq. 0 ! .and. cell_in_chimney(c2) .eq. 0
+        c1_on = cell_in_building(c1) .eq. 0
+        c2_on = cell_in_building(c2) .eq. 0
 
         if(      c1_on .and.       c2_on) cycle
         if(.not. c1_on .and. .not. c2_on) cycle
 
         if(c1_on .and. .not. c2_on) c = c1
         if(c2_on .and. .not. c1_on) c = c2
+
+        ! Walls of buildings, or chimney's own boundary condition
+        bc = 1
+        b  = max(cell_in_building(c1), cell_in_building(c2))
+        if(bld_bc(b) .ne. 0) bc = bld_bc(b)
 
         s_nod(1:4) = Grid % faces_n(1:4, s)
         call Sort % Int_Array(s_nod)
@@ -1203,21 +1372,19 @@
         do dir = 1, 6
           if(Grid % cells_bnd_region(dir, c) .eq. 0) then
 
-            n_f_nod    = 0
             f_nod(1:4) = 0
 
             ! Fill up face nodes
             do i_nod = 1, 4
               if(fn(dir, i_nod) > 0) then
                 f_nod(i_nod) = Grid % cells_n(fn(dir, i_nod), c)
-                n_f_nod   = n_f_nod + 1
               end if
             end do
             call Sort % Int_Array(f_nod)
 
             ! Check all nodes from both faves
             if (all(s_nod == f_nod)) then
-              Grid % cells_bnd_region(dir, c) = 1
+              Grid % cells_bnd_region(dir, c) = bc
               exit
             end if
 
@@ -1228,64 +1395,6 @@
 
   end if
 
-  do bc = Boundary_Regions()
-    bc_name = trim(Grid % region % name(bc))
-    call String % To_Upper_Case(bc_name)
-    if(bc_name(1:7) .eq. 'CHIMNEY') then
-
-      read(bc_name(13:15), *) region  ! this is, in essence, building number
-                                      ! (4 years l8r: is it chimney number?)
-      do s = 1, Grid % n_faces
-        c1 = Grid % faces_c(1, s)
-        c2 = Grid % faces_c(2, s)
-        if(c2 .gt. 0) then
-
-          c1_on = cell_in_chimney(c1) .eq. 0
-          c2_on = cell_in_chimney(c2) .eq. 0
-
-          if(      c1_on .and.       c2_on) cycle
-          if(.not. c1_on .and. .not. c2_on) cycle
-
-          if(c1_on .and. .not. c2_on) c = c1
-          if(c2_on .and. .not. c1_on) c = c2
-
-          s_nod(1:4) = Grid % faces_n(1:4, s)
-          call Sort % Int_Array(s_nod)
-
-          if(Grid % cells_n_nodes(c) .eq. 4) fn = TET
-          if(Grid % cells_n_nodes(c) .eq. 5) fn = PYR
-          if(Grid % cells_n_nodes(c) .eq. 6) fn = WED
-          if(Grid % cells_n_nodes(c) .eq. 8) fn = HEX
-
-          do dir = 1, 6
-            if(Grid % cells_bnd_region(dir, c) .eq. 0) then
-
-              n_f_nod    = 0
-              f_nod(1:4) = 0
-
-              ! Fill up face nodes
-              do i_nod = 1, 4
-                if(fn(dir, i_nod) > 0) then
-                  f_nod(i_nod) = Grid % cells_n(fn(dir, i_nod), c)
-                  n_f_nod   = n_f_nod + 1
-                end if
-              end do
-              call Sort % Int_Array(f_nod)
-
-              ! Check all nodes from both faves
-              if (all(s_nod == f_nod)) then
-                Grid % cells_bnd_region(dir, c) = bc
-                exit
-              end if
-
-            end if  ! cells_bnd_region(dir, c) .eq. 0
-          end do    ! dir
-        end if      ! c2 .gt. 0
-      end do        ! s
-
-    end if  ! chimney
-
-  end do  ! boundary regions
 
   !-------------------------------------------------------------!
   !                                                             !
@@ -1314,7 +1423,7 @@
   Grid % new_c(:) = 0
   cnt             = 0
   do c = 1, Grid % n_cells
-    if(cell_in_building(c) == 0 .and. cell_in_chimney(c) == 0) then
+    if(cell_in_building(c) == 0) then
       cnt = cnt + 1
       Grid % new_c(c) = cnt
     end if
@@ -1346,8 +1455,6 @@
 
   ! This is a wee-bit memory intensive, better be on the safe side
   deallocate(cell_in_building)
-  deallocate(cell_in_chimney)
-  deallocate(node_on_chimney)
   deallocate(column_seen)
   deallocate(col_pin_lay)
   deallocate(col_pin_z)
@@ -1417,9 +1524,13 @@
     end do
   end do
 
-  ! Keep the first cell at the prescribed height above the ground
+  ! Keep the ground, the first cell (at its prescribed height above the ...
+  ! ... ground) and the top, whatever boundary conditions are on them (the ...
+  ! ... limiters in the smoothing below need the nodes below and above)
   do n = 1, Grid % n_nodes
-    if(mod(n-1, n_node_layers) .eq. 1) nodes_n_nodes(n) = 0
+    lay = mod(n-1, n_node_layers)
+    if(lay .eq. 0 .or. lay .eq. 1 .or. lay .eq. n_node_layers-1)  &
+      nodes_n_nodes(n) = 0
   end do
 
   deallocate(col_n_pins)
@@ -1442,10 +1553,22 @@
   !   neighbors, which squeezes (and, if the layers are thin, also    !
   !   inverts) the cells.  Hence, no layer is allowed to get thinner  !
   !   than a fraction of the thickness it had before the smoothing.   !
+  !                                                                   !
+  !   With Z_SMOOTH_DISPLACEMENT (default), the displacements of the  !
+  !   nodes from their terrain following elevations (z_map) are       !
+  !   smoothed instead of the elevations.  The steps from the roofs   !
+  !   are spread the same way, but where there are no displacements   !
+  !   the node levels of the flat grid (heights above the terrain     !
+  !   defined in the .geo script) are kept.                           !
   !-------------------------------------------------------------------!
   ! Number of iterations: Z_SMOOTH_ITERS in .ins file, environment variable ...
   ! ... CITY_Z_SMOOTH_ITERS, or ITERS (0 keeps the z coordinates of Phase V)
   print '(a,i4)', ' # Iterations of smoothing in z direction: ', n_smooth
+  if(smooth_disp) then
+    print '(a)', ' # Smoothing displacements from terrain following levels'
+  else
+    print '(a)', ' # Smoothing z coordinates'
+  end if
   allocate(z_ref(Grid % n_nodes))
   z_ref(1:Grid % n_nodes) = Grid % zn(1:Grid % n_nodes)
 
@@ -1456,11 +1579,18 @@
       if(nodes_n_nodes(n) > 0 .and. Grid % zn(n) < z_max) then
 
         z_avg = 0.0
-        do i_nod = 1, nodes_n_nodes(n)
-          z_avg = z_avg + Grid % zn(nodes_n(i_nod, n))
-        end do
-        z_avg = z_avg / real(nodes_n_nodes(n))
-        z_new(n) = z_avg
+        if(smooth_disp) then
+          do i_nod = 1, nodes_n_nodes(n)
+            m = nodes_n(i_nod, n)
+            z_avg = z_avg + Grid % zn(m) - z_map(m)
+          end do
+          z_new(n) = z_map(n) + z_avg / real(nodes_n_nodes(n))
+        else
+          do i_nod = 1, nodes_n_nodes(n)
+            z_avg = z_avg + Grid % zn(nodes_n(i_nod, n))
+          end do
+          z_new(n) = z_avg / real(nodes_n_nodes(n))
+        end if
       end if
     end do  ! through nodes
 
