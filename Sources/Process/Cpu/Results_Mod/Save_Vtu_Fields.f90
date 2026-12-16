@@ -1013,11 +1013,36 @@
             end do
           end do
 
-          call Results % Save_Vtu_Scalar_Real("Scalar Near Wall",        &
+          ! Names carry the scalar's name: with more than one scalar the
+          ! same name was written once per scalar, and ParaView crashes
+          ! on duplicate array names in a .pvtu
+          call Results % Save_Vtu_Scalar_Real(                           &
+                                    "Scalar Near Wall " // trim(phi % name), &
                                               plot_inside,               &
                                               var_ins(c_f:c_l),          &
                                               f8, f9, data_offset, run)
 
+          ! Mean of this scalar in the first cell (phi_save, used before,
+          ! held whatever was computed last: the mean of the last scalar,
+          ! or another field if statistics were off), only with statistics
+          if(Turb % statistics) then
+            var_ins(:) = 0.0
+            do reg = Boundary_Regions()
+              do s = Faces_In_Region(reg)
+                c1 = Grid % faces_c(1,s)
+                c2 = Grid % faces_c(2,s)
+
+                var_ins(c2) = Turb % scalar_mean(sc, c1)
+              end do
+            end do
+
+            call Results % Save_Vtu_Scalar_Real(                         &
+                               "Mean Scalar Near Wall " // trim(phi % name), &
+                                                plot_inside,             &
+                                                var_ins(c_f:c_l),        &
+                                                f8, f9, data_offset, run)
+          end if
+
           ! Copy internal values to boundary
           var_ins(:) = 0.0
           do reg = Boundary_Regions()
@@ -1025,27 +1050,12 @@
               c1 = Grid % faces_c(1,s)
               c2 = Grid % faces_c(2,s)
 
-              var_ins(c2) = phi_save(c1)  ! Turb % scalar_mean(sc, c1)
+              var_ins(c2) = phi % q(c2)
             end do
           end do
 
-          call Results % Save_Vtu_Scalar_Real("Mean Scalar Near Wall",  &
-                                              plot_inside,              &
-                                              var_ins(c_f:c_l),         &
-                                              f8, f9, data_offset, run)
-
-          ! Copy internal values to boundary
-          var_ins(:) = 0.0
-          do reg = Boundary_Regions()
-            do s = Faces_In_Region(reg)
-              c1 = Grid % faces_c(1,s)
-              c2 = Grid % faces_c(2,s)
-
-              var_ins(c2) = phi % q(c2)  ! Turb % scalar_mean(sc, c1)
-            end do
-          end do
-
-          call Results % Save_Vtu_Scalar_Real("Wall Scalar Flux",        &
+          call Results % Save_Vtu_Scalar_Real(                           &
+                                    "Wall Scalar Flux " // trim(phi % name), &
                                               plot_inside,               &
                                               var_ins(c_f:c_l),          &
                                               f8, f9, data_offset, run)
