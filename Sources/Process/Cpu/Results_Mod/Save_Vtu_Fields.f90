@@ -454,7 +454,9 @@
     !   Courant number   !
     !--------------------!
     if(plot_inside) then
-      call Flow % Calculate_Courant_In_Cells(save_01)
+      ! Work array spans the biggest of all the domains, pass the section
+      call Flow % Calculate_Courant_In_Cells(                        &
+                    save_01(-Grid % n_bnd_cells:Grid % n_cells))
       str_var = Results % Var_Name("Courant Number","[1]", units)
       call Results % Save_Vtu_Scalar_Real(trim(str_var), plot_inside,  &
                                           save_01(c_f:c_l),            &

@@ -159,7 +159,8 @@
       ! Units: [P] = [P] + [m^2] * [P] * [m] / [m^3]  --> good!
       phi_n(c) = phi_n(c) + adv_t(c) * dtau
     end do
-    call Grid % Exchange_Cells_Real(phi_n)
+    ! Work array spans the biggest of all the domains, pass the section
+    call Grid % Exchange_Cells_Real(phi_n(-Grid % n_bnd_cells:Grid % n_cells))
 
     ! Check the error
     max_error = -HUGE

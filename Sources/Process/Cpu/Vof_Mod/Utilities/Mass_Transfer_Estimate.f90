@@ -110,9 +110,10 @@
     elem_sy(c) = Front % Elem(e) % sy
     elem_sz(c) = Front % Elem(e) % sz
   end do
-  call Grid % Exchange_Cells_Real(elem_sx)
-  call Grid % Exchange_Cells_Real(elem_sy)
-  call Grid % Exchange_Cells_Real(elem_sz)
+  ! Work arrays span the biggest of all the domains, pass the sections
+  call Grid % Exchange_Cells_Real(elem_sx(-Grid % n_bnd_cells:Grid % n_cells))
+  call Grid % Exchange_Cells_Real(elem_sy(-Grid % n_bnd_cells:Grid % n_cells))
+  call Grid % Exchange_Cells_Real(elem_sz(-Grid % n_bnd_cells:Grid % n_cells))
 
   if(DEBUG) then
     fname = "elem-s-"

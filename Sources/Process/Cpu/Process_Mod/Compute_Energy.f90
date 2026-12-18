@@ -150,7 +150,12 @@
   !   Advection   !
   !               !
   !---------------!
-  call Numerics_Mod_Advection_Term(t, cap_dens, v_flux % n, b)
+  ! Work arrays span the biggest of all the domains, pass the section ...
+  ! ... which belongs to this one, as the called procedure sizes it by the grid
+  call Numerics_Mod_Advection_Term(                             &
+                 t,                                             &
+                 cap_dens(-Grid % n_bnd_cells:Grid % n_cells),  &
+                 v_flux % n, b)
 
   !--------------!
   !              !

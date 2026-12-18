@@ -23,6 +23,7 @@
   integer                      :: b, c, c1, c2, s, i_nod, j_nod, i, j, k1, k2, m
   integer                      :: i_iso, i_ver, i_fac, fac, p, reg
   integer                      :: n_cut_facets, cut_facets(1024)
+  integer                      :: nb, nc
   real                         :: vol_1, vol_2, vol_3, vol_4, vol_5
   real                         :: cell_vol, cel0_vol, cel1_vol, d
   real                         :: p1(3), p2(3), p3(3), qc(3), qn(3)
@@ -124,10 +125,13 @@
           Grid % xn(i), Grid % yn(i), Grid % zn(i)))
       end do
     end do
-    call Grid % Exchange_Cells_Real(node_dist)
-    call Grid % Exchange_Cells_Real(surf_dist)
-    call Grid % Exchange_Cells_Real(surf_dist_pos)
-    call Grid % Exchange_Cells_Real(surf_dist_neg)
+    ! Work arrays span the biggest of all the domains, pass the sections
+    nb = Grid % n_bnd_cells
+    nc = Grid % n_cells
+    call Grid % Exchange_Cells_Real(node_dist    (-nb:nc))
+    call Grid % Exchange_Cells_Real(surf_dist    (-nb:nc))
+    call Grid % Exchange_Cells_Real(surf_dist_pos(-nb:nc))
+    call Grid % Exchange_Cells_Real(surf_dist_neg(-nb:nc))
 
     do c = Cells_In_Domain_And_Buffers()
       node_dist(c) = sqrt(node_dist(c))
