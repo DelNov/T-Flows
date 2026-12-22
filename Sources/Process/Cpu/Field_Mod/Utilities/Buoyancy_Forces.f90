@@ -13,7 +13,7 @@
   type(Grid_Type),   pointer :: Grid
   type(Var_Type),    pointer :: t
   integer                    :: c, c1, c2, s
-  real                       :: xic1, xic2, temp_f
+  real                       :: xic1, xic2, temp_f, temp_ref_f
   real,              pointer :: grav_i
   real, contiguous,  pointer :: xic(:), xif(:), si(:), dxi(:)
   real, contiguous,  pointer :: cell_fi(:), face_fi(:)
@@ -61,6 +61,18 @@
   !   For Boussinesq hypothesis   !
   !-------------------------------!
   if(Flow % buoyancy .eq. THERMALLY_DRIVEN) then
+
+    ! If a per-cell reference temperature profile was requested (control ...
+    ! ... file: REFERENCE_TEMPERATURE_PROFILE yes), capture it from the ...
+    ! ... field once, on the first call.  It is meant for cases with a ...
+    ! ... non-trivial background stratification (e.g. penetrative ...
+    ! ... convection), where buoyancy should be computed relative to the ...
+    ! ... local ambient state rather than a single global constant
+    if(Flow % t_ref_profile_on .and. .not. allocated(Flow % t_ref_prof)) then
+      allocate(Flow % t_ref_prof(-Grid % n_bnd_cells:Grid % n_cells))
+      Flow % t_ref_prof(:) = t % n(-Grid % n_bnd_cells:Grid % n_cells)
+    end if
+
     do s = 1, Grid % n_faces
       c1  = Grid % faces_c(1, s)
       c2  = Grid % faces_c(2, s)
@@ -79,7 +91,22 @@
 
       ! Transform density into one assumed by Boussinesq
       ! Units: kg/m^3 * K * 1/K = kg/m^3
-      dens_f(s) = dens_f(s) * (Flow % t_ref - temp_f) * Flow % beta
+      if(Flow % t_ref_profile_on) then
+        temp_ref_f =        Grid % fw(s)  * Flow % t_ref_prof(c1)  &
+                   + (1.0 - Grid % fw(s)) * Flow % t_ref_prof(c2)
+      else
+        temp_ref_f = Flow % t_ref
+      end if
+
+      dens_f(s) = dens_f(s) * (temp_ref_f - temp_f) * Flow % beta
+
+      ! Optional "sponge": zero buoyancy above a cutoff height, e.g. for ...
+      ! ... a computational domain extended above the physically modelled ...
+      ! ... region (control file: BUOYANCY_CUTOFF_HEIGHT).  Defaults to ...
+      ! ... HUGE, so this never triggers unless requested
+      if((Grid % zc(c1) + Grid % zc(c2)) * 0.5 > Flow % buoy_cutoff_z) then
+        dens_f(s) = 0.0
+      end if
     end do
 
   !---------------------------------------------------------------------!

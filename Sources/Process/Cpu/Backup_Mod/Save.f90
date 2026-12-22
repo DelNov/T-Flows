@@ -19,6 +19,7 @@
   character(SL)            :: name_out, name_mean
   integer                  :: vc, sc
   integer(DP)              :: d
+  logical                  :: t_ref_saved  ! reference temperature profile
   logical                  :: flux_saved   ! turbulent heat fluxes
 !==============================================================================!
 
@@ -128,6 +129,14 @@
   if(Flow % heat_transfer) then
     call Backup % Save_Variable(d, vc, 'temp', Flow % t)
 
+    ! Reference temperature profile (captured from the initial field)
+    if(Flow % t_ref_profile_on) then
+      t_ref_saved = allocated(Flow % t_ref_prof)
+      call Backup % Save_Log(Comm, d, vc, 't_ref_prof_saved', t_ref_saved)
+      if(t_ref_saved)  &
+        call Backup % Save_Cell_Real(Grid, d, vc, 't_ref_prof',  &
+                                     Flow % t_ref_prof)
+    end if
   end if
 
   !------------------------!

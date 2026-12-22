@@ -110,6 +110,7 @@
 ------------------------------------------------------------------------------------------------------------------------
   ANGULAR_VELOCITY_VECTOR                  |         0.0,  0.0,  0.0       |   any triplet of real numbers
   BUOYANCY                                 |         none                  |   thermal density
+  BUOYANCY_CUTOFF_HEIGHT                   |         huge                  |   any real number; buoyancy is zero above it (sponge zone)
   DYNAMIC_VISCOSITY                        |         0.01                  |   physical property, any real number
   EXTRAPOLATE_TEMPERATURE_EXP              |         no                    |   yes
   GRAVITATIONAL_VECTOR                     |         0.0,  0.0,  0.0       |   any triplet of real numbers
@@ -136,6 +137,7 @@
   PRESSURE_DROPS                           |         0.0,  0.0,  0.0       |   any triplet of real numbers
   REFERENCE_DENSITY                        |         0.0                   |   real number > 0.0
   REFERENCE_TEMPERATURE                    |         0.0                   |   real number > 0.0
+  REFERENCE_TEMPERATURE_PROFILE            |         no                    |   yes; captured from the initial field
   ROUGHNESS_COEFFICIENT                    |         0.0                   |   real number >= 0.0
   ROUGH_WALLS                              |         no                    |   yes
   SATURATION_TEMPERATURE                   |       100.0                   |   depends on liquid and pressure

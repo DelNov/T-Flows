@@ -318,6 +318,8 @@ $(DIR_SHARED)/Control_Mod/Physics/Saturation_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Roughness_Coefficient.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Rough_Walls.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Temperature.f90 \
+$(DIR_SHARED)/Control_Mod/Physics/Reference_Temperature_Profile.f90 \
+$(DIR_SHARED)/Control_Mod/Physics/Buoyancy_Cutoff_Height.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Density.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Pressure_Drops.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Potential_Initialization.f90 \
@@ -617,6 +619,8 @@ $(DIR_SHARED)/Control_Mod/Physics/Saturation_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Roughness_Coefficient.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Rough_Walls.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Temperature.f90 \
+$(DIR_SHARED)/Control_Mod/Physics/Reference_Temperature_Profile.f90 \
+$(DIR_SHARED)/Control_Mod/Physics/Buoyancy_Cutoff_Height.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Density.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Pressure_Drops.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Potential_Initialization.f90 \
@@ -1154,6 +1158,8 @@ $(DIR_SHARED)/Control_Mod/Physics/Saturation_Temperature.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Roughness_Coefficient.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Rough_Walls.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Temperature.f90 \
+$(DIR_SHARED)/Control_Mod/Physics/Reference_Temperature_Profile.f90 \
+$(DIR_SHARED)/Control_Mod/Physics/Buoyancy_Cutoff_Height.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Reference_Density.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Pressure_Drops.f90 \
 $(DIR_SHARED)/Control_Mod/Physics/Potential_Initialization.f90 \

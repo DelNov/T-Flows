@@ -19,6 +19,7 @@
   character(SL)            :: name_in, answer, name_mean
   integer                  :: vc, sc, ts
   integer(DP)              :: d
+  logical                  :: t_ref_saved  ! reference temperature profile
   logical                  :: flux_saved   ! turbulent heat fluxes
   real                     :: st  ! saved time, simulation time
 !==============================================================================!
@@ -152,6 +153,21 @@
   !--------------!
   if(Flow % heat_transfer) then
     call Backup % Load_Variable(d, vc, 'temp', Flow, Flow % t)
+
+    ! Reference temperature profile; without it, Buoyancy_Forces would ...
+    ! ... capture it from the restart field instead of the initial one
+    if(Flow % t_ref_profile_on) then
+      call Backup % Load_Log(Comm, d, vc, 't_ref_prof_saved', t_ref_saved)
+      if(t_ref_saved) then
+        if(.not. allocated(Flow % t_ref_prof))  &
+          allocate(Flow % t_ref_prof(-Grid % n_bnd_cells:Grid % n_cells))
+        call Backup % Load_Cell_Real(Grid, d, vc, 't_ref_prof',  &
+                                     Flow % t_ref_prof)
+      else if(First_Proc()) then
+        print *, '# WARNING! Reference temperature profile not in the ',  &
+                 'backup; it will be taken from the restart field!'
+      end if
+    end if
   end if
 
   !--------------!
