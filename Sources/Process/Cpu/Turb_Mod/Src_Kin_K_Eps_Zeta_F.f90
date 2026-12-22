@@ -179,13 +179,13 @@
           ny = Grid % sy(s) / Grid % s(s)
           nz = Grid % sz(s) / Grid % s(s)
 
-          ut_log_law = - Turb % con_w(c1)                                 &
+          ut_log_law = - Turb % con_w(c2)                                 &
                      / (Flow % density(c1) * Flow % capacity(c1))         &
                      * (t % n(c2) - t % n(c1))/Grid % wall_dist(c1) * nx
-          vt_log_law = - Turb % con_w(c1)                                 &
+          vt_log_law = - Turb % con_w(c2)                                 &
                      / (Flow % density(c1) * Flow % capacity(c1))         &
                      * (t % n(c2) - t % n(c1))/Grid % wall_dist(c1) * ny
-          wt_log_law = - Turb % con_w(c1)                                 &
+          wt_log_law = - Turb % con_w(c2)                                 &
                      / (Flow % density(c1) * Flow % capacity(c1))         &
                      * (t % n(c2) - t % n(c1))/Grid % wall_dist(c1) * nz
 
@@ -210,7 +210,7 @@
           ! ... flowing into the fluid).
           q_wall = t % q(c2)
           if(Grid % Bnd_Cond_Type(c2) .eq. WALL)                    &
-            q_wall = Turb % con_w(c1) * (t % n(c2) - t % n(c1))  &
+            q_wall = Turb % con_w(c2) * (t % n(c2) - t % n(c1))  &
                       / Grid % wall_dist(c1)
 
           ! General wall-buoyancy formulation valid for arbitrary wall ...

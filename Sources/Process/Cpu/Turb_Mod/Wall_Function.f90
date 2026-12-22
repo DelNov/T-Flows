@@ -18,11 +18,15 @@
   integer                   :: it
   real                      :: a_mol, g_beta, d_t, t_c, y_x, th_x, th_log
   real                      :: g_nor, g_tan, con_nat, xi, w_nat
+  real                      :: w_hor, con_hor, t_h, y_h, th_h, th_hl, d_f
 !------------------------------[Local parameters]------------------------------!
   real, parameter           :: A_POW = 8.3
   real, parameter           :: B_POW = 1.0/7.0
   real, parameter           :: C_NAT = 0.427  ! Hoelling and Herwig, J. Fluid
   real, parameter           :: D_NAT = 1.93   ! Mech., 541, pp. 383-397, 2005
+  real, parameter           :: PR_NAT = 0.71  ! Prandtl number of C_NAT, D_NAT
+  real, parameter           :: C_HOR = 0.1    ! Hoelling and Herwig, Int. J.
+  real, parameter           :: D_HOR = 3.43   ! Heat Mass Transfer, 2006 (R-B)
   real, parameter           :: XI_LO = 0.1    ! below it, log-law only
   real, parameter           :: XI_HI = 0.2    ! above it, buoyant law only
 !==============================================================================!
@@ -189,6 +193,15 @@
                    / (Flow % density(c1) * Flow % capacity(c1))
             d_t    = abs(t % n(c2) - t % n(c1))
 
+            ! Distance of the cell centre from this face; wall_dist is the ...
+            ! ... distance to the nearest wall, which in cells touching two ...
+            ! ... walls (corners) differs from it for one of them
+            d_f = abs(  (Grid % xc(c2) - Grid % xc(c1)) * Grid % sx(s)  &
+                      + (Grid % yc(c2) - Grid % yc(c1)) * Grid % sy(s)  &
+                      + (Grid % zc(c2) - Grid % zc(c1)) * Grid % sz(s)) &
+                / Grid % s(s)
+            d_f = max(d_f, TINY)
+
             ! Gravity; normal (positive out of the domain) and tangential
             g_beta = sqrt(  Flow % grav_x**2  &
                           + Flow % grav_y**2  &
@@ -198,9 +211,16 @@
                       + Flow % grav_z * Grid % sz(s)) / Grid % s(s)
             g_tan  = sqrt(max(g_beta**2 - g_nor**2, 0.0))
 
+            ! Share of horizontal orientation, for the law of horizontal ...
+            ! ... (Rayleigh-Benard) surfaces below; it is kept zero for ...
+            ! ... stable stratification, where no convection starts from ...
+            ! ... the surface
+            w_hor = (g_nor / max(g_beta, TINY))**2
+
             ! Stable stratification: warm wall above or cold wall below fluid
             if(g_nor * (t % n(c2) - t % n(c1)) * Flow % beta < 0.0) then
               g_beta = g_tan
+              w_hor  = 0.0
             end if
             g_beta = abs(Flow % beta) * g_beta
 
@@ -212,13 +232,17 @@
             if(d_t > TINY .and. g_beta > TINY) then
 
               ! Initial guess from the linear profile
-              t_c = (a_mol**2 * (d_t / Grid % wall_dist(c1))**3 / g_beta)**0.25
+              t_c = (a_mol**2 * (d_t / d_f)**3 / g_beta)**0.25
 
               do it = 1, 10
-                y_x    = Grid % wall_dist(c1)  &
+                y_x    = d_f  &
                        * (g_beta * t_c / a_mol**2)**ONE_THIRD
                 th_x   = y_x
-                th_log = C_NAT * log(y_x) + D_NAT
+                ! The constants are for air; scaled with a alone, the law ...
+                ! ... gives Nu ~ (Ra Pr)^(1/3), whereas measured heat ...
+                ! ... transfer of vertical walls hardly depends on Pr, ...
+                ! ... hence (Pr/0.71)^(1/4)
+                th_log = (pr / PR_NAT)**0.25 * (C_NAT * log(y_x) + D_NAT)
                 if(th_log > 0.0) then
                   th_x = (1.0 / y_x**3 + 1.0 / th_log**3)**(-ONE_THIRD)
                 end if
@@ -226,6 +250,38 @@
               end do
 
               con_nat = Flow % conductivity(c1) * y_x / th_x
+
+              !------------------------------------------------------------!
+              !   Horizontal surfaces with unstable stratification, from:  !
+              !                                                            !
+              !     Hoelling, M. and Herwig, H., "Asymptotic analysis of   !
+              !     heat transfer in turbulent Rayleigh-Benard             !
+              !     convection", Int. J. Heat Mass Transfer, 2006.         !
+              !                                                            !
+              !     theta_x = C ln(y_x) + D,  C = 0.1, D = 3.43            !
+              !                                                            !
+              !   with t_c scaled with a nu instead of a^2, which gives    !
+              !   Nu ~ Ra^(1/3) without Pr dependence (0.71 <= Pr <= 7)    !
+              !   whereas the law for vertical walls above, scaled with    !
+              !   a alone, gives Nu ~ (Ra Pr)^(1/3).  Viscous sublayer     !
+              !   extends to y_x ~ 1.5; the two parts are blended as above !
+              !------------------------------------------------------------!
+              if(w_hor > 0.0) then
+                t_h = (a_mol * kin_vis * (d_t / d_f)**3  &
+                    / g_beta)**0.25
+                do it = 1, 10
+                  y_h   = d_f  &
+                        * (g_beta * t_h / (a_mol * kin_vis))**ONE_THIRD
+                  th_h  = y_h
+                  th_hl = C_HOR * log(y_h) + D_HOR
+                  if(th_hl > 0.0) then
+                    th_h = (1.0 / y_h**3 + 1.0 / th_hl**3)**(-ONE_THIRD)
+                  end if
+                  t_h = d_t / th_h
+                end do
+                con_hor = Flow % conductivity(c1) * y_h / th_h
+                con_nat = (1.0 - w_hor) * con_nat + w_hor * con_hor
+              end if
             end if
 
             !-----------------------------------------------------!
@@ -250,6 +306,11 @@
                                t % n(c2),                               &
                                abs(Flow % grav_z))
           end if
+
+          ! Store it for this face as well: a cell touching more than one ...
+          ! ... wall (corner) has a different value at each of its wall ...
+          ! ... faces, and the one in c1 is from the last of them
+          Turb % con_w(c2) = Turb % con_w(c1)
         end if  ! heat transfer
 
         if(Flow % n_scalars > 0) then

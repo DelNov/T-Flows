@@ -136,15 +136,15 @@
 
           ebf = Turb % Ebf_Momentum(c1)
 
-          ut_log_law = - Turb % con_w(c1)                             &
+          ut_log_law = - Turb % con_w(c2)                             &
                     / (Flow % density(c1) * Flow % capacity(c1))      &
                     * (t % n(c2) - t % n(c1)) / Grid % wall_dist(c1)  &
                     * nx
-          vt_log_law = - Turb % con_w(c1)                             &
+          vt_log_law = - Turb % con_w(c2)                             &
                     / (Flow % density(c1) * Flow % capacity(c1))      &
                     * (t % n(c2) - t % n(c1)) / Grid % wall_dist(c1)  &
                     * ny
-          wt_log_law = - Turb % con_w(c1)                             &
+          wt_log_law = - Turb % con_w(c2)                             &
                     / (Flow % density(c1) * Flow % capacity(c1))      &
                     * (t % n(c2) - t % n(c1)) / Grid % wall_dist(c1)  &
                     * nz
