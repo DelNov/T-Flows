@@ -133,13 +133,13 @@
           qy = t % q(c2) * ny
           qz = t % q(c2) * nz
 
-          ut_log_law = - Turb % con_w(c1)                                 &
+          ut_log_law = - Turb % con_w(c2)                                 &
                      / (Flow % density(c1) * Flow % capacity(c1))         &
                      * (t % n(c2) - t % n(c1))/Grid % wall_dist(c1) * nx
-          vt_log_law = - Turb % con_w(c1)                                 &
+          vt_log_law = - Turb % con_w(c2)                                 &
                      / (Flow % density(c1) * Flow % capacity(c1))         &
                      * (t % n(c2) - t % n(c1))/Grid % wall_dist(c1) * ny
-          wt_log_law = - Turb % con_w(c1)                                 &
+          wt_log_law = - Turb % con_w(c2)                                 &
                      / (Flow % density(c1) * Flow % capacity(c1))         &
                      * (t % n(c2) - t % n(c1))/Grid % wall_dist(c1) * nz
 
@@ -162,7 +162,7 @@
           ! overridden below with a log-law based estimate.
           q_wall = t % q(c2)
           if(Grid % Bnd_Cond_Type(c2) .eq. WALL)                    &
-            q_wall = Turb % con_w(c1) * (t % n(c2) - t % n(c1))  &
+            q_wall = Turb % con_w(c2) * (t % n(c2) - t % n(c1))  &
                       / Grid % wall_dist(c1)
 
           g_buoy_wall = Flow % density(c1)                                    &

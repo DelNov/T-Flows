@@ -148,7 +148,7 @@
     if(c2 < 0) then
       if(Var_Mod_Bnd_Cond_Type(t, c2) .eq. WALL .or.  &
          Var_Mod_Bnd_Cond_Type(t, c2) .eq. WALLFL) then
-        con_eff = Turb % con_w(c1)
+        con_eff = Turb % con_w(c2)
       end if
     end if
   end if

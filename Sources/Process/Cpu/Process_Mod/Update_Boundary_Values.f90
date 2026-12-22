@@ -56,7 +56,7 @@
   type(Var_Type),  pointer :: kin, eps, zeta, f22, vis, t2, omega
   type(Var_Type),  pointer :: uu, vv, ww, uv, uw, vw
   integer                  :: c0, c1, c2, i_fac, s, s1, sc, reg, c_cand
-  real                     :: dt_dn
+  real                     :: dt_dn, d_f
   real                     :: nx, ny, nz, un, un_c1
   logical                  :: fit_ok
 !------------------------[Avoid unused parent warning]-------------------------!
@@ -394,6 +394,13 @@
            Turb % model .eq. DES_SPALART      .or.  &
            Turb % model .eq. K_OMEGA_SST      .or.  &
            Turb % model .eq. K_EPS) then
+          ! Distance of the cell centre from this face, the same one with
+          ! which Wall_Function evaluates con_w of the face
+          d_f = abs(  (Grid % xc(c2) - Grid % xc(c1)) * Grid % sx(s)  &
+                    + (Grid % yc(c2) - Grid % yc(c1)) * Grid % sy(s)  &
+                    + (Grid % zc(c2) - Grid % zc(c1)) * Grid % sz(s)) &
+              / Grid % s(s)
+          d_f = max(d_f, TINY)
           ! In the first BEGIN time steps the wall temperature from the
           ! wall function can be wild (and through buoyancy in the first
           ! cell spoil the start), hence the larger of the wall-function
@@ -403,15 +410,15 @@
           ! (atmospheric) meshes, where molecular conductivity in a cell of
           ! metres gives wall temperatures 1.0e4 K above the cell
           if(Var_Mod_Bnd_Cond_Type(t,c2) .eq. WALLFL) then
-            t % n(c2) = t % n(c1) + t % q(c2) * Grid % wall_dist(c1)  &
-                      / (Turb % con_w(c1) + TINY)
+            t % n(c2) = t % n(c1) + t % q(c2) * d_f  &
+                      / (Turb % con_w(c2) + TINY)
             if(Time % Curr_Dt() < BEGIN) then
-              t % n(c2) = t % n(c1) + t % q(c2) * Grid % wall_dist(c1)  &
-                        / max(Turb % con_w(c1), Flow % conductivity(c1))
+              t % n(c2) = t % n(c1) + t % q(c2) * d_f  &
+                        / max(Turb % con_w(c2), Flow % conductivity(c1))
             end if
           else if(Var_Mod_Bnd_Cond_Type(t,c2) .eq. WALL) then
-            t % q(c2) = ( t % n(c2) - t % n(c1) ) * Turb % con_w(c1)  &
-                      / Grid % wall_dist(c1)
+            t % q(c2) = ( t % n(c2) - t % n(c1) ) * Turb % con_w(c2)  &
+                      / d_f
           end if
 
         ! Wall temperature or heat fluxes for other trubulence models
@@ -572,7 +579,7 @@
                   Turb % model .eq. DES_SPALART      .or.  &
                   Turb % model .eq. K_OMEGA_SST      .or.  &
                   Turb % model .eq. K_EPS) then
-            t % q(c2) = ( t % n(c2) - t % n(c1) ) * Turb % con_w(c1)  &
+            t % q(c2) = ( t % n(c2) - t % n(c1) ) * Turb % con_w(c2)  &
                       / Grid % wall_dist(c1)
 
           else
