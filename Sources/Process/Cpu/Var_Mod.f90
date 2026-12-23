@@ -61,6 +61,12 @@
     real, allocatable :: y(:)   !! y component of variable's gradient
     real, allocatable :: z(:)   !! z component of variable's gradient
     real, allocatable :: q(:)   !! wall flux of the variable
+    real, allocatable :: bnd_grad(:)  !! boundary values for the gradient
+                                      !! and the advection limiter, where
+                                      !! they must differ from n (HUGE
+                                      !! elsewhere); so far only T on
+                                      !! wall_flux faces with wall functions
+                                      !! (see Update_Boundary_Values)
     real              :: sigma  !! sigma, diffusion transport coefficient
     real              :: res    !! residual after linear solver
 

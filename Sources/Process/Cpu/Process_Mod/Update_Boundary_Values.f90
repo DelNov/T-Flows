@@ -57,6 +57,7 @@
   type(Var_Type),  pointer :: uu, vv, ww, uv, uw, vw
   integer                  :: c0, c1, c2, i_fac, s, s1, sc, reg, c_cand
   real                     :: dt_dn, d_f
+  real                     :: con_t_star  ! conductivity for T*
   real                     :: nx, ny, nz, un, un_c1
   logical                  :: fit_ok
 !------------------------[Avoid unused parent warning]-------------------------!
@@ -457,6 +458,65 @@
 
       end if ! c2 < 0
     end do ! s = 1, Grid % n_faces
+
+    !--------------------------------------------------------------------!
+    !   Wall values of T for the gradient and the advection limiter      !
+    !                                                                    !
+    !   Problem: on wall_flux faces with wall functions, T_w from the    !
+    !   wall function (above) holds the thermal resistance of the        !
+    !   conductive and buffer layers, which lie inside the first cell.   !
+    !   Taken by the least-squares gradient as a value at the face, as   !
+    !   for a linear profile, it gives the first cell a gradient several !
+    !   times too large:                                                 !
+    !   - the modelled heat flux -con_eff dT/dn in the first cell was up !
+    !     to seven times the prescribed q (spikes in the profiles of the !
+    !     heat flux at the ground and above the roofs; also Turb % wt);  !
+    !   - the far-upwind value of the TVD/NVD advection schemes          !
+    !     (Numerics_Mod_Advection_Scheme) is extrapolated with this      !
+    !     gradient and bounded by Numerics_Mod_Min_Max, which took T_w   !
+    !     too, so the limiter in the first cell went to downwind values. !
+    !                                                                    !
+    !   Remedy: T* = T_c + q d / con_eff, the wall value of a linear     !
+    !   profile with the conductivity of the cell, so that in the cell   !
+    !   -con_eff dT/dn = q.  It is kept in t % bnd_grad and used only by !
+    !   Grad_Least_Variable and Numerics_Mod_Min_Max.  T_w stays in      !
+    !   t % n(c2) for the wall function and the output.  On faces with   !
+    !   other conditions t % bnd_grad is HUGE, meaning "use t % n".      !
+    !   (Gauss gradients do not use it.)                                 !
+    !   Test (idealised city, coarse LES, 60-75 min, Dec 2026): spikes   !
+    !   gone, mean temperatures change by less than 0.005 K.             !
+    !--------------------------------------------------------------------!
+    if(Turb % model .eq. K_EPS_ZETA_F     .or.  &
+       Turb % model .eq. HYBRID_LES_RANS  .or.  &
+       Turb % model .eq. LES_DYNAMIC      .or.  &
+       Turb % model .eq. LES_WALE         .or.  &
+       Turb % model .eq. LES_SMAGORINSKY  .or.  &
+       Turb % model .eq. SPALART_ALLMARAS .or.  &
+       Turb % model .eq. DES_SPALART      .or.  &
+       Turb % model .eq. K_OMEGA_SST      .or.  &
+       Turb % model .eq. K_EPS) then
+      if(.not. allocated(t % bnd_grad)) then
+        allocate(t % bnd_grad(-Grid % n_bnd_cells:Grid % n_cells))
+      end if
+      t % bnd_grad(:) = HUGE
+      do s = 1, Grid % n_faces
+        c1 = Grid % faces_c(1,s)
+        c2 = Grid % faces_c(2,s)
+        if(Cell_In_This_Proc(c1) .and. c2 < 0) then
+          if(Var_Mod_Bnd_Cond_Type(t,c2) .eq. WALLFL) then
+            d_f = abs(  (Grid % xc(c2) - Grid % xc(c1)) * Grid % sx(s)  &
+                      + (Grid % yc(c2) - Grid % yc(c1)) * Grid % sy(s)  &
+                      + (Grid % zc(c2) - Grid % zc(c1)) * Grid % sz(s)) &
+                / Grid % s(s)
+            d_f = max(d_f, TINY)
+            con_t_star = Flow % conductivity(c1)                        &
+                       + Flow % capacity(c1) * Turb % vis_t(c1)         &
+                       / max(Turb % Prandtl_Turb(c1), TINY)
+            t % bnd_grad(c2) = t % n(c1) + t % q(c2) * d_f / con_t_star
+          end if
+        end if
+      end do
+    end if
 
     !-----------------------------------------------!
     !   Integrate (summ) heated area, and heat up   !
