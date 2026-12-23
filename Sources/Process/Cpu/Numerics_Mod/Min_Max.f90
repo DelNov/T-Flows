@@ -30,6 +30,7 @@
 !-----------------------------------[Locals]-----------------------------------!
   type(Grid_Type), pointer :: Grid
   integer                  :: c1, c2, s
+  real                     :: phi_c2  ! phi % n(c2), or bnd_grad
 !==============================================================================!
 
   ! Take alias to Grid
@@ -42,10 +43,18 @@
     c1 = Grid % faces_c(1, s)
     c2 = Grid % faces_c(2, s)
 
-    phi_min(c1) = min(phi_min(c1), phi % n(c2))
+    ! Boundary values which must differ for the limiter: T on wall_flux
+    ! faces with wall functions, where T_w would let the extrapolated
+    ! far-upwind value reach T_w (see Update_Boundary_Values)
+    phi_c2 = phi % n(c2)
+    if(c2 < 0 .and. allocated(phi % bnd_grad)) then
+      if(phi % bnd_grad(c2) < 0.5 * HUGE) phi_c2 = phi % bnd_grad(c2)
+    end if
+
+    phi_min(c1) = min(phi_min(c1), phi_c2)
     phi_min(c2) = min(phi_min(c2), phi % n(c1))
 
-    phi_max(c1) = max(phi_max(c1), phi % n(c2))
+    phi_max(c1) = max(phi_max(c1), phi_c2)
     phi_max(c2) = max(phi_max(c2), phi % n(c1))
   end do
 

@@ -20,3 +20,17 @@ The user functions write the horizontally averaged profiles (temperature,
 heat fluxes, velocity variances, scalars), the Nusselt number at the
 bottom of the tank and, in the city, the statistics on horizontal and
 vertical slices, the scalar mass and the plume diagnostics.
+
+## Changes after the computations of the paper
+
+- Wall values of T for the gradient and the advection limiter on
+  wall_flux faces with wall functions (`Update_Boundary_Values`,
+  `Grad_Least_Variable`, `Numerics_Mod_Min_Max`, `Var_Mod`; December 2026).
+  The computations of the paper were run without it.  In them the
+  modelled heat flux in the cells next to heated walls is not the
+  prescribed flux, because the cell gradient took the wall temperature
+  of the wall function; these cells are therefore left out of the heat
+  flux profiles in the figures of the paper.  A restart of the coarse
+  LES of the city (60-75 min) with the change gave mean temperatures
+  within 0.006 K of the original run.  See the comment in
+  `Update_Boundary_Values`.
