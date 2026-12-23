@@ -56,6 +56,12 @@
   real    :: dens_const, visc_const, capa_const, cond_const
   real    :: kin_vis, u_vel, v_vel, w_vel
   logical :: use_stats, use_heat_stats
+  integer :: nc
+  real    :: fw, vis_f, uw_f
+  real, allocatable :: uw_c(:)                ! face-based modelled shear
+  real, allocatable :: uw_lo(:), uw_hi(:)     ! shear on lower/upper face
+  real, allocatable :: z_lo(:),  z_hi(:)      ! z of lower/upper face
+  real, pointer     :: vis_m(:)               ! vis_t or vis_t_eff
 !==============================================================================!
 
   !------------------------------------------------------------------!
@@ -144,6 +150,88 @@
     allocate(wt_p(n_prob));  wt_p = 0.0
   end if
 
+  !--------------------------------------------------------------------!
+  !   Modelled shear stress from the faces, as the solver uses it      !
+  !                                                                    !
+  !   vis_t (u % z + w % x) in the cell centre is not used, because    !
+  !   the cell gradients are wrong close to the wall on coarse         !
+  !   meshes, and the printed uw_mod had a jump there:                 !
+  !   - in the wall cell, the least-squares gradient takes u = 0 at    !
+  !     the wall, while the wall function bridges the whole layer      !
+  !     below the cell centre, so that the gradient is too large       !
+  !     (three times at y+ = 30);                                      !
+  !   - in the second cell, the central difference over the curved     !
+  !     log profile is too large too, and vis_t changes a lot from     !
+  !     cell to cell.                                                  !
+  !   Instead, the stress is computed on the z faces of each cell,     !
+  !   with the face viscosity as in Face_Vis and du/dz from the two    !
+  !   cell values, and interpolated linearly to the cell centre.       !
+  !   On a wall face with an active wall function (vis_w > viscosity)  !
+  !   the wall shear stress vis_w (u_c - u_w) / d is taken, since      !
+  !   the wall function models the whole stress there; on a wall       !
+  !   face without it (y+ < 3) the modelled stress is zero.            !
+  !   These are the stresses the momentum equation is driven by, so    !
+  !   that uw_mod becomes consistent with the solution.                !
+  !--------------------------------------------------------------------!
+  nc = Grid % n_cells
+  allocate(uw_c (nc));  uw_c  = 0.0
+  allocate(uw_lo(nc));  uw_lo = 0.0
+  allocate(uw_hi(nc));  uw_hi = 0.0
+  allocate(z_lo (nc));  z_lo  = -HUGE
+  allocate(z_hi (nc));  z_hi  = -HUGE
+
+  if(Turb % model .ne. DNS .and.  &
+     Turb % model .ne. NO_TURBULENCE_MODEL) then
+
+    if(Turb % model .eq. HYBRID_LES_RANS) then
+      vis_m => Turb % vis_t_eff
+    else
+      vis_m => Turb % vis_t
+    end if
+
+    do s = 1, Grid % n_faces
+      c1 = Grid % faces_c(1,s)
+      c2 = Grid % faces_c(2,s)
+
+      ! Only faces normal to z (the walls are in the z planes)
+      if(abs(Grid % sz(s)) < 0.9 * Grid % s(s)) cycle
+
+      if(c2 > 0) then
+        fw   = Grid % fw(s)
+        vis_f = fw * vis_m(c1) + (1.0 - fw) * vis_m(c2)
+        uw_f  = vis_f * ( (u % n(c2) - u % n(c1))         &
+                        / (Grid % zc(c2) - Grid % zc(c1))  &
+                        + fw * w % x(c1) + (1.0 - fw) * w % x(c2) )
+      else
+        uw_f = 0.0
+        if(Grid % Bnd_Cond_Type(c2) .eq. WALL .or.  &
+           Grid % Bnd_Cond_Type(c2) .eq. WALLFL) then
+          if(allocated(Turb % vis_w)) then
+            if(Turb % vis_w(c1) > Flow % viscosity(c1)) then
+              uw_f = Turb % vis_w(c1) * (u % n(c1) - u % n(c2))  &
+                   / (Grid % zc(c1) - Grid % zf(s))
+            end if
+          end if
+        end if
+      end if
+
+      ! Store the face value for the cells on both sides
+      if(c1 <= nc) call Store_Face(c1)
+      if(c2 >  0 .and. c2 <= nc) call Store_Face(c2)
+    end do
+
+    do c = Cells_In_Domain()
+      if(z_lo(c) > -0.5*HUGE .and. z_hi(c) > -0.5*HUGE) then
+        uw_c(c) = ( uw_lo(c) * (z_hi(c) - Grid % zc(c))    &
+                  + uw_hi(c) * (Grid % zc(c) - z_lo(c)) )  &
+                / (z_hi(c) - z_lo(c))
+      else
+        uw_c(c) = vis_m(c) * (u % z(c) + w % x(c))
+      end if
+    end do
+
+  end if
+
   !---------------------------------------------------!
   !   Accumulate quantities in each z-plane interval  !
   !---------------------------------------------------!
@@ -188,20 +276,17 @@
             kin_p   (i) = kin_p   (i) + Turb % kin_mean(c)
             eps_p   (i) = eps_p   (i) + Turb % eps_mean(c)
             vis_t_p (i) = vis_t_p (i) + Turb % vis_t_eff(c) / visc_const
-            uw_mod_p(i) = uw_mod_p(i) + Turb % vis_t_eff(c)  &
-                                       * (u % z(c) + w % x(c))
+            uw_mod_p(i) = uw_mod_p(i) + uw_c(c)
 
           else if(Turb % model == DES_SPALART) then
             vis_t_p (i) = vis_t_p (i) + Turb % vis_t(c) / visc_const
-            uw_mod_p(i) = uw_mod_p(i) + Turb % vis_t(c)  &
-                                       * (u % z(c) + w % x(c))
+            uw_mod_p(i) = uw_mod_p(i) + uw_c(c)
 
           else if(Turb % model /= DNS              .and.  &
                   Turb % model /= NO_TURBULENCE_MODEL) then
             ! All other LES sub-grid models that carry vis_t
             vis_t_p (i) = vis_t_p (i) + Turb % vis_t(c) / visc_const
-            uw_mod_p(i) = uw_mod_p(i) + Turb % vis_t(c)  &
-                                       * (u % z(c) + w % x(c))
+            uw_mod_p(i) = uw_mod_p(i) + uw_c(c)
           end if
 
           !--- Heat transfer ---------------------------------------------------!
@@ -233,9 +318,9 @@
           !--- Modelled shear stress (dynamic units) ---------------------------!
           !    Divided by density during non-dimensionalisation below           !
           if(Turb % model == HYBRID_LES_RANS) then
-            uw_p(i) = uw_p(i) + Turb % vis_t_eff(c) * (u % z(c) + w % x(c))
+            uw_p(i) = uw_p(i) + uw_c(c)
           else
-            uw_p(i) = uw_p(i) + Turb % vis_t(c) * (u % z(c) + w % x(c))
+            uw_p(i) = uw_p(i) + uw_c(c)
           end if
 
           !--- Model-specific quantities --------------------------------------!
@@ -736,5 +821,21 @@
   end if  ! First_Proc
 
   if(First_Proc()) write(6,'(a)') '# Finished with User_Mod_Save_Results.'
+
+  contains
+
+  !----------------------------------------------------------------------!
+  !   Stores the stress uw_f of face s below or above the cell cc        !
+  !----------------------------------------------------------------------!
+  subroutine Store_Face(cc)
+    integer, intent(in) :: cc
+    if(Grid % zf(s) > Grid % zc(cc)) then
+      uw_hi(cc) = uw_f
+      z_hi (cc) = Grid % zf(s)
+    else
+      uw_lo(cc) = uw_f
+      z_lo (cc) = Grid % zf(s)
+    end if
+  end subroutine
 
   end subroutine
