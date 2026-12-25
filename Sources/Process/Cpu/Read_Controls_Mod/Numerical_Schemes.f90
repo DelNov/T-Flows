@@ -105,8 +105,7 @@
   call Control % Balanced_Pressure_Gradient(Flow % balanced_p_grad,  &
                                             .false., .false.)
   if(Flow % balanced_p_grad .and. First_Proc()) then
-    print '(a)', ' # NOTE! Pressure gradients are balanced with body forces;'
-    print '(a)', ' #       least squares method is used for pressure'
+    print '(a)', ' # NOTE! Pressure gradients are balanced with body forces'
   end if
 
   ! Report volume balance (in a separate file)
