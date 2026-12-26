@@ -46,6 +46,7 @@
     logical :: initial         !! set to true to save intial condition
     integer :: interval        !! result save interval
     integer :: interval_swarm  !! result save interval for particles
+    real    :: interval_profiles  !! profiles save interval [s] (0 = off)
 
     contains
       procedure :: Main_Results

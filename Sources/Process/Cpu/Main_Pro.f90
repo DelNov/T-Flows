@@ -24,6 +24,8 @@
   character(len=9)      :: dom_control(MD) = 'control.d'
   integer               :: sc, tp, ldt
   logical               :: read_backup(MD), exit_now, pot_init
+  logical               :: save_profiles_now
+  real                  :: next_profiles_time
   type(Grid_Type)       :: Grid(MD)        ! grid used in computations
   type(Field_Type)      :: Flow(MD)        ! flow field we will be solving for
   type(Swarm_Type)      :: Swarm(MD)       ! swarm of particles
@@ -196,6 +198,19 @@
   call Control % Save_Results_Units        (Results % units)
   call Control % Swarm_Save_Interval       (Results % interval_swarm,  &
                                             verbose=.true.)
+  call Control % Profiles_Save_Interval    (Results % interval_profiles,  &
+                                            verbose=.true.)
+
+  ! The next time for profiles is a multiple of the interval, so that a ...
+  ! ... restart writes them at the same time steps as an uninterrupted ...
+  ! ... run (the restart time, a sum of time steps, is not exactly a ...
+  ! ... multiple of the interval)
+  next_profiles_time = HUGE
+  if(Results % interval_profiles > 0.0) then
+    next_profiles_time = Results % interval_profiles                     &
+                       * (floor(Time % Get_Time()                        &
+                                / Results % interval_profiles + 1.0e-6) + 1)
+  end if
 
   !-------------------------------------------------------!
   !   Compute wall distance - it is not saved in backup   !
@@ -354,6 +369,9 @@
       call Info % Bulk_Print(Flow(d), d, n_dom)
     end do
 
+    ! Is it time to save profiles (each PROFILES_SAVE_INTERVAL seconds)?
+    save_profiles_now = Time % Get_Time() >= next_profiles_time
+
     do d = 1, n_dom
       call Control % Switch_To_Domain(d)
 
@@ -362,6 +380,12 @@
 
       ! Calculate mean values
       call Turb(d) % Calculate_Mean(n_stat_t)
+
+      ! Light-weight output, such as plane-averaged profiles
+      if(save_profiles_now) then
+        call User_Mod_Save_Profiles(Flow(d), Turb(d), Vof(d), Swarm(d),  &
+                                    domain=d)
+      end if
 
       ! Adjust pressure drops to keep the mass fluxes constant
       call Flow(d) % Adjust_P_Drops()
@@ -377,6 +401,14 @@
       call User_Mod_End_Of_Time_Step(Flow(d), Turb(d), Vof(d), Swarm(d),  &
                                      n_stat_t, n_stat_p)
     end do
+
+    ! Advance the time for profiles (past all intervals which this time ...
+    ! ... step may have crossed)
+    if(save_profiles_now) then
+      do while(next_profiles_time <= Time % Get_Time())
+        next_profiles_time = next_profiles_time + Results % interval_profiles
+      end do
+    end if
 
     !----------------------!
     !   Save the results   !

@@ -62,6 +62,7 @@
       procedure :: Save_Results_Units
       procedure :: Wall_Time_Max_Hours
       procedure :: Backup_Save_Interval
+      procedure :: Profiles_Save_Interval
       procedure :: Results_Save_Interval
       procedure :: Swarm_Save_Interval
 
@@ -251,6 +252,7 @@
 
     ! Save
 #   include "Control_Mod/Input_Output/Backup_Save_Interval.f90"
+#   include "Control_Mod/Input_Output/Profiles_Save_Interval.f90"
 #   include "Control_Mod/Input_Output/Results_Save_Interval.f90"
 #   include "Control_Mod/Input_Output/Swarm_Save_Interval.f90"
 
