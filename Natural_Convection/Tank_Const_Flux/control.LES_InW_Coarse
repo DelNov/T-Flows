@@ -1,0 +1,110 @@
+#-----------------------------------------------------------------------------
+# Penetrative convection in a water tank (Deardorff et al., 1969), coarse LES
+# with integration to the wall (InW), prescribed heat flux at the bottom,
+# user functions Natural_Convection/Tank_Const_Flux.  As in the BAE paper
+# (December 2026), except for the keywords of this branch marked below.
+# Horizontally averaged profiles every second: <name>-res-ts<step>.dat.
+#-----------------------------------------------------------------------------
+#-----------
+# Prologue
+#-----------
+
+# PROBLEM_NAME    tri3m_dual
+ PROBLEM_NAME    cylind_dual
+
+ HEAT_TRANSFER   yes
+
+# TIME_STEP                               0.02 
+ TIME_STEP                               0.025
+ NUMBER_OF_TIME_STEPS                    20000
+ STARTING_TIME_STEP_FOR_TURB_STATISTICS  4803
+
+# LOAD_BACKUP_NAME  (fresh start 2026-10-16: Const_Flux user functions without dq)
+ RESULTS_SAVE_INTERVAL    800
+ PROFILES_SAVE_INTERVAL   1.0   # natural_conv_branch: profiles every second
+ BACKUP_SAVE_INTERVAL     800
+
+#-------------------
+# Monitoring points 
+#-------------------
+ NUMBER_OF_MONITORING_POINTS    6
+ MONITORING_POINT_001           0.3  0.3 0.05 
+ MONITORING_POINT_002           0.3  0.3 0.10 
+ MONITORING_POINT_003           0.3  0.3 0.15 
+ MONITORING_POINT_004           0.3  0.3 0.20 
+ MONITORING_POINT_005           0.3  0.3 0.25 
+ MONITORING_POINT_006           0.3  0.3 0.30 
+ POINT_FOR_MONITORING_PLANES    0.0  0.0 0.05 
+
+#-----------------
+# Physical models
+#-----------------
+ BUOYANCY                       thermal
+ GRAVITATIONAL_VECTOR           0.0,  0.0, -9.8     
+ REFERENCE_TEMPERATURE         10.0
+ REFERENCE_TEMPERATURE_PROFILE  yes
+ BUOYANCY_CUTOFF_HEIGHT         0.56
+# REFERENCE_TEMPERATURE         43.4
+
+ DYNAMIC_VISCOSITY     7.98e-4
+ MASS_DENSITY          995.7
+ HEAT_CAPACITY         4178
+ THERMAL_CONDUCTIVITY  0.613
+ VOLUME_EXPANSION_COEFFICIENT  3.0e-4
+
+ TURBULENCE_MODEL    les_dynamic
+
+ CHOI_CORRECTION  yes
+ GU_CORRECTION    yes
+ BALANCED_PRESSURE_GRADIENT no   # as in the paper; yes recommended for new runs
+ LEAST_SQUARES_GRADIENTS_WEIGHTING none   # natural_conv_branch: as in the paper
+#----------------------
+# Numerical parameters
+#----------------------
+ PRESSURE_MOMENTUM_COUPLING    simple
+
+ SIMPLE_UNDERRELAXATION_FOR_MOMENTUM    0.7
+ SIMPLE_UNDERRELAXATION_FOR_PRESSURE    0.6
+ SIMPLE_UNDERRELAXATION_FOR_ENERGY      0.92
+ SIMPLE_UNDERRELAXATION_FOR_TURBULENCE  0.5
+
+ TIME_INTEGRATION_SCHEME  parabolic
+
+ ADVECTION_SCHEME_FOR_MOMENTUM    central
+ ADVECTION_SCHEME_FOR_ENERGY      smart
+ ADVECTION_SCHEME_FOR_TURBULENCE  smart
+
+ PRECONDITIONER_FOR_SYSTEM_MATRIX    incomplete_cholesky
+
+ TOLERANCE_FOR_MOMENTUM_SOLVER     1.e-5
+ TOLERANCE_FOR_PRESSURE_SOLVER     1.e-4
+ TOLERANCE_FOR_ENERGY_SOLVER       1.e-5
+ TOLERANCE_FOR_TURBULENCE_SOLVER   1.e-5
+ TOLERANCE_FOR_SIMPLE_ALGORITHM    1.e-3
+
+#--------------------
+# Initial conditions
+#--------------------
+  INITIAL_CONDITION
+    VARIABLES           u     v     w     t      t2     kin        eps     zeta    f22  
+#    VALUES              0.0   0.0   0.0   10.0   0.1    0.000001    0.00001     0.003    0.1  
+    VALUES              0.0   0.0   0.0   10.0   0.1    0.0001    0.00001     0.003    0.1  
+
+
+#---------------------
+# Boundary conditions
+#---------------------
+  BOUNDARY_CONDITION    bottom
+    TYPE                wall_flux
+    VARIABLES           u     v     w     q        t2 
+    VALUES              0.0   0.0   0.0   10000.0     0.0
+
+  BOUNDARY_CONDITION    top
+    TYPE                convective
+    VARIABLES           u     v     w     t     t2
+    VALUES              0.0   0.0   0.0   70.0   0.0 
+
+  BOUNDARY_CONDITION    side_wall
+    TYPE                wall_flux
+    VARIABLES           u     v     w     q     t2
+    VALUES              0.0   0.0   0.0   0.0   0.0 
