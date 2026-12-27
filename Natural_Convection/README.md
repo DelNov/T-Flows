@@ -56,3 +56,32 @@ PRESSURE region named `TOP` in `Compute_Pressure` (a case-specific
 hack; in the cases here the top is convective or symmetry, so it does
 not apply).  `Turb % energy_in_cum` and `Flow % source_sink` of the BAE code
 are not used by any of the user functions here and were left out.
+
+## Night and building heating in `Canopy_Diurnal` (December 2026)
+
+Keys read by the user functions of `Canopy_Diurnal`, for the city with
+buildings and for the canopy.  Example: `Canopy_Diurnal/control.S_Heat`
+(canopy, 3 h from 16:30, wind 1.5 m/s, ground inversion, heating from
+17:30).
+
+- `URB_NIGHT_SURFACE_T yes`: at night the surfaces tend to
+  T_s = T_0 - dT min(1, t/ramp), with T_0 the first-cell temperature of
+  each face (canopy: each cell) at sunset.  The flux follows a bulk law,
+  q = rho c_p C_h |U_1| (T_s - T_1), with
+  C_h = (kappa / ln(z1/z0))^2 / (1 + 10 Ri).  The canopy takes it as an
+  implicit volume sink.  Keys: `URB_NIGHT_DT_SURFACE` (5 K),
+  `URB_NIGHT_WALL_FACTOR` (0.5, walls), `URB_NIGHT_RAMP` (3600 s),
+  `URB_NIGHT_Z0` (use 0.01), `URB_NIGHT_Z1` (2.5 m, canopy),
+  `URB_NIGHT_U_MIN` (0.1 m/s).  Do not prescribe a negative surface flux
+  at night instead: the first cell decouples and cools without limit.
+- `URB_HEATING yes`: heat loss of heated buildings,
+  q = (U_w + U_v)(T_in - T_air) on walls and U_r (T_in - T_air) on roofs.
+  U_v = rho c_p ACH/3600 b/4 is the ventilation, released at the walls.
+  Keys: `URB_HEAT_T_IN` (20), `URB_HEAT_U_WALLS` (1.9),
+  `URB_HEAT_U_ROOFS` (0.8), `URB_HEAT_ACH` (0.5), `URB_HEAT_START`
+  (0 s).  The U-values come from the typology of residential buildings
+  in Bosnia and Herzegovina (TABULA).  They give about 100 W/m^2 of plan
+  area for the idealised city.  In a periodic domain this heat
+  accumulates, so keep heating runs short.
+- `URB_GROUND_INV_DT`, `URB_GROUND_INV_H`: initial ground inversion, the
+  initial profile minus dT max(0, 1 - z/H).

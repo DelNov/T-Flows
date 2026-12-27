@@ -1,0 +1,186 @@
+# 2026-12-27: SHORT TEST OF THE BUILDING HEATING (3 h, 16:30 -> 19:30), from the night test below:
+# initial profile with a GROUND INVERSION (3.5 K colder at the ground, linearly to 0 at 50 m), wind 1.5 m/s,
+# surfaces with the night law (z0 0.01 m, dT_s 5 K); spin-up 1 h, then from t = 3600 s heating of the
+# buildings: T_in 20 C, U walls 1.9 (incl. windows), roofs 0.8 W/m^2K, ventilation 0.5 1/h
+# (U_v ~0.9 W/m^2K at the walls), about 100 W/m^2 of plan area (typology of residential buildings in BiH).
+# Binary Process_NatConv_Canopy_Diurnal_Heat.
+#
+# 2026-12-27: NIGHT TEST WITH THE SURFACE TEMPERATURE (16:30 -> 7:30, 15 h), replaces the night test
+# with a prescribed negative flux (runaway cooling of the first cell, stopped).  From sunset the surfaces
+# tend to T_s = T_0 - 5 K (walls - 2.5 K) over a 1 h ramp, T_0 = T of the first cell of each face (canopy:
+# of each cell) at sunset; flux q = rho c_p C_h |U_1| (T_s - T_1), C_h log law (z0 0.1 m) with the stable
+# reduction 1/(1+10Ri) (long tail) (URB_NIGHT_SURFACE_T, Types.f90).  Canopy: the same law as an implicit volume
+# sink for walls and roofs (distance URB_NIGHT_Z1 = 2.5 m), real faces for the ground.
+# Wind, dt, mesh as before: bulk 1.5 m/s in x, dt 1.2 s.  Binary Process_NatConv_Canopy_Diurnal_NightT.
+#
+# 2026-12-26: SMALLER MESH for the 24 h diurnal cycle (the H mesh would need ~40 h):
+# mesh Mesh/Flat_S (city_mesh_var.py option FS): 2 m layers up to 40 m (instead of 1 m),
+# uniform 6.15 m horizontally, 333 775 cells;
+# dt 1.5 s, as large as the peak Courant number allows (user request; estimate
+# from LES_City_H 0.42 at 0.3 s and canopy Hdist 0.35 at 0.3 s on 1 m layers: about 0.85 here).  Everything else as in the control of the H mesh below.
+#
+# 2026-12-26: DIURNAL CYCLE (24 h, 7:30 to 7:30), CANOPY counterpart of LES_City_H_Diurnal:
+# flat ground, canopy model with heights 20-40 m distributed as P(h > z) (as LES_Flat_Canopy_H_Cd03_Hdist,
+# C_d 0.3, street heat as a flux on the ground), mesh Flat_H.  Diurnal cycle, numerics, binary and
+# dt exactly as LES_City_H_Diurnal (see its control).
+#
+ PROBLEM_NAME    urban.flat
+ HEAT_TRANSFER   yes
+
+ TIME_STEP                               1.2
+ NUMBER_OF_TIME_STEPS                    9000         # 3 h
+ STARTING_TIME_STEP_FOR_TURB_STATISTICS  1000000
+ RESULTS_SAVE_INTERVAL    1500         # 30 min
+ BACKUP_SAVE_INTERVAL     3000
+
+ NUMBER_OF_MONITORING_POINTS   20
+ MONITORING_POINT_001         200.0  220.0    1.5    # pedestrian level, street x = 200, 20 m from C_03
+ MONITORING_POINT_002         200.0  260.0    1.5    #   60 m
+ MONITORING_POINT_003         200.0  300.0    1.5    #  100 m
+ MONITORING_POINT_004         200.0  340.0    1.5    #  140 m
+ MONITORING_POINT_005         220.0  200.0    1.5    # pedestrian level, street y = 200, 20 m from C_03
+ MONITORING_POINT_006         260.0  200.0    1.5    #   60 m
+ MONITORING_POINT_007         300.0  200.0    1.5    #  100 m
+ MONITORING_POINT_008         340.0  200.0    1.5    #  140 m
+ MONITORING_POINT_009         240.0  240.0    1.5    # diagonal intersections from C_03
+ MONITORING_POINT_010         280.0  280.0    1.5
+ MONITORING_POINT_011         320.0  320.0    1.5
+ MONITORING_POINT_012         200.0  200.0    1.5    # the source intersection (C_03)
+ MONITORING_POINT_013         200.0  200.0   10.0
+ MONITORING_POINT_014         200.0  200.0   30.0
+ MONITORING_POINT_015         200.0  220.0   41.0    # just above the tallest roofs, over the street
+ MONITORING_POINT_016         220.0  220.0   39.0    # just above a roof (building 56, H = 38 m)
+ MONITORING_POINT_017         120.0  100.0    1.5    # canyon with C_01 only
+ MONITORING_POINT_018         120.0  100.0   10.0
+ MONITORING_POINT_019         100.0  100.0  100.0    # mixed layer
+ MONITORING_POINT_020         300.0  300.0  200.0    # inversion
+ POINT_FOR_MONITORING_PLANES  200.0  200.0   10.0
+
+ BUOYANCY                       thermal
+ GRAVITATIONAL_VECTOR           0.0,  0.0, -9.81
+ REFERENCE_TEMPERATURE          0.0
+ REFERENCE_TEMPERATURE_PROFILE  yes
+ BUOYANCY_CUTOFF_HEIGHT         450.0
+
+# Dry air at 0 C
+ DYNAMIC_VISCOSITY             1.72e-5
+ MASS_DENSITY                  1.29
+ HEAT_CAPACITY                 1006.0
+ THERMAL_CONDUCTIVITY          0.0243
+ VOLUME_EXPANSION_COEFFICIENT  3.66e-3
+
+ TURBULENCE_MODEL    les_dynamic
+
+ CHOI_CORRECTION  yes
+ GU_CORRECTION    yes
+ BALANCED_PRESSURE_GRADIENT yes   # pressure gradient balanced with buoyancy
+ VOLUME_FLOW_RATES  360000.0  0.0  0.0   # bulk 1.5 m/s in x
+ PRESSURE_MOMENTUM_COUPLING    simple
+ SIMPLE_UNDERRELAXATION_FOR_MOMENTUM    0.7
+ SIMPLE_UNDERRELAXATION_FOR_PRESSURE    0.6
+ SIMPLE_UNDERRELAXATION_FOR_ENERGY      0.92
+ SIMPLE_UNDERRELAXATION_FOR_TURBULENCE  0.5
+ TIME_INTEGRATION_SCHEME  parabolic
+ ADVECTION_SCHEME_FOR_MOMENTUM    central
+ ADVECTION_SCHEME_FOR_ENERGY      smart
+ ADVECTION_SCHEME_FOR_TURBULENCE  smart
+ PRECONDITIONER_FOR_SYSTEM_MATRIX    incomplete_cholesky
+ TOLERANCE_FOR_MOMENTUM_SOLVER     1.e-5
+ TOLERANCE_FOR_PRESSURE_SOLVER     1.e-4
+ TOLERANCE_FOR_ENERGY_SOLVER       1.e-5
+ TOLERANCE_FOR_TURBULENCE_SOLVER   1.e-5
+ TOLERANCE_FOR_SIMPLE_ALGORITHM    1.e-3
+
+# Passive scalars: C_01 ground (traffic everywhere), C_02 and C_03 line
+# sources in a canyon (two equivalent positions, ensemble of two)
+ NUMBER_OF_SCALARS                    3
+ SCALARS_DIFFUSIVITY                  1.72e-5    # mu / Sc, Sc = 1
+ TURBULENT_SCHMIDT_FROM_PRANDTL       yes
+ SCALARS_IN_SIMPLE_RESIDUAL           no
+ ADVECTION_SCHEME_FOR_SCALARS         smart
+ SIMPLE_UNDERRELAXATION_FOR_SCALARS   1.0
+ TOLERANCE_FOR_SCALARS_SOLVER         1.e-6
+
+# Case parameters (User_Functions)
+# initial potential temperature: 0 C up to 100 m, inversion layer up to 400 m
+# with dT/dz = +10 K/km (d theta/dz = 19.8 K/km), standard atmosphere above
+# (dT/dz = -6.5 K/km, d theta/dz = 3.3 K/km)
+ URB_T0               -4.12
+ URB_GAMMA_BELOW       0.0233
+ URB_GROUND_INV_DT     3.5       # [K] ground inversion: colder at the ground
+ URB_GROUND_INV_H     50.0       # [m] ... linearly to zero at this height
+ URB_Z_INV           160.0
+ URB_GAMMA             0.0408
+ URB_Z_INV_TOP       340.0
+ URB_GAMMA_ABOVE       0.0033
+ URB_NOISE             0.1
+ URB_Z_NOISE          50.0
+# heat fluxes of an overcast winter day (ground in the boundary condition)
+ URB_Q_WALLS          15.0      # W/m^2 (BUILDING_WALLS, vertical faces)
+ URB_Q_ROOFS          20.0      # W/m^2 (BUILDING_WALLS, horizontal faces)
+ URB_Z0_ROOFS         0.01      # m (ground: z_o in the boundary condition, vertical walls smooth)
+# traffic: volume sources over 10 m wide carriageways, 0 - 2 m
+ URB_RELEASE_TIME    900.0      # after the spin-up
+ URB_ROAD_EMISSION     1.0e-3   # units/(m^2 s) of carriageway
+ URB_ROAD_WIDTH       10.0
+ URB_ROAD_HEIGHT       2.0
+ URB_PITCH            40.0
+ URB_BOX_02          195.0  205.0    0.0  400.0   # street along y at x = 200
+ URB_BOX_03          195.0  205.0  195.0  205.0   # 10 m x 10 m box at the centre (central intersection)
+ URB_PROFILE_INTERVAL 600.0      # horizontally averaged profiles every 10 min
+ PROFILES_SAVE_INTERVAL 600.0    # calls User_Mod_Profiles (keep equal to the above)
+ URB_DIURNAL_CYCLE     yes
+ URB_START_HOUR       16.5
+ URB_SUNRISE           7.5
+ URB_SUNSET           16.5
+ URB_NIGHT_FACTOR      0.0
+ URB_NIGHT_FACTOR_GROUND 0.0
+ URB_NIGHT_SURFACE_T   yes       # night: surfaces tend to T_s (bulk law)
+ URB_HEATING           yes       # heating of the buildings
+ URB_HEAT_START     3600.0       # [s] after the spin-up
+ URB_HEAT_T_IN        20.0       # [C]
+ URB_HEAT_U_WALLS      1.9       # [W/m^2K] walls with windows
+ URB_HEAT_U_ROOFS      0.8       # [W/m^2K]
+ URB_HEAT_ACH          0.5       # [1/h] ventilation
+ URB_NIGHT_DT_SURFACE  5.0       # [K] T_ref - T_s of ground and roofs
+ URB_NIGHT_WALL_FACTOR 0.5       # walls: 0.5 x 5 K
+ URB_NIGHT_RAMP     3600.0       # [s]
+ URB_NIGHT_Z0          0.01      # [m] roughness length of the law (as z_o of momentum)
+ URB_NIGHT_Z1          2.5       # [m] canopy: distance of the air from the surfaces
+ URB_NIGHT_SINK        no
+ URB_NIGHT_SINK_TAU_MIN 600.0    # [s] smallest time scale (just before sunrise)
+ URB_RELAX_TAU        -1.0       # no relaxation
+ URB_DIURNAL_OUTPUT_INTERVAL 60.0
+
+ # Statistics (User_Mod/Statistics.f90)
+ URB_PHASE_INTERVAL  3600.0     # phase averages (time and y-periods), window [s]
+ URB_PHASE_Z_MAX      200.0
+ URB_SLICE_INTERVAL   600.0     # instantaneous slices [s]
+ URB_CANOPY_MODEL      yes
+ URB_BUILDING_SIDE     20.0      # m; with URB_PITCH: lambda_p = 0.25, lambda_f = 0.375 (H = 30 m)
+ URB_CANOPY_CD          0.3      # form drag coefficient, u and v (reduced)
+ URB_CANOPY_CD_W        0.0      # form drag coefficient, w
+ URB_CANOPY_H_MIN      20.0      # heights uniform in [H_MIN, H_MAX], mean = URB_CANOPY_HEIGHT
+ URB_CANOPY_H_MAX      40.0      # (roof depth then H_MAX - H_MIN)
+ URB_CANOPY_GROUND_VOLUME no     # street heat as surface flux on the ground
+ URB_Q_GROUND          15.0      # W/m^2 of street area
+ URB_SLICE_Z_MAX      300.0
+ URB_SLICES_Z           1.5  10.0  30.0  45.0
+ URB_SLICE_X          200.0     # street of C_02, through C_03
+ URB_SLICE_Y          200.0     # through C_03
+ URB_CANOPY_HEIGHT     30.0      # mean height of the buildings
+ URB_PEDESTRIAN_HEIGHT  1.5
+
+  INITIAL_CONDITION
+    VARIABLES           u     v     w     t     t2     kin      eps      zeta    f22
+    VALUES              1.5   0.0   0.0   0.0   0.0    1.0e-4   1.0e-6   0.003   0.1
+
+  BOUNDARY_CONDITION    ground
+    TYPE                wall_flux
+    VARIABLES           u     v     w     q      t2    q_01  q_02  q_03  z_o
+    VALUES              0.0   0.0   0.0   0.0    0.0   0.0   0.0   0.0   0.01
+
+  BOUNDARY_CONDITION    top
+    TYPE                symmetry
+    VARIABLES           u     v     w     t      t2    q_01  q_02  q_03
+    VALUES              0.0   0.0   0.0   7.81   0.0   0.0   0.0   0.0

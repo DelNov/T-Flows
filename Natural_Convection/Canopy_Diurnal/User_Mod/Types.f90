@@ -17,6 +17,11 @@
   real               :: urb_gamma_below! d(theta)/dz below Z_INV [K/m] (0: mixed)
   real               :: urb_z_inv_top  ! top of the inversion layer [m]
   real               :: urb_gamma_above! d(theta)/dz above the inversion [K/m]
+  ! Ground inversion added to the initial profile (2026-12-27): T lower by
+  ! urb_gi_dt at the ground, linearly to zero at urb_gi_h (cold air of the
+  ! basin already present at the start of the night)
+  real               :: urb_gi_dt = 0.0 ! [K]
+  real               :: urb_gi_h  = 0.0 ! [m]
   real               :: urb_noise      ! amplitude of the initial T noise [K]
   real               :: urb_z_noise    ! noise below this height [m]
   real               :: urb_q_walls    ! heat flux of walls [W/m^2]
@@ -58,6 +63,50 @@
   real               :: urb_ns_tau_min ! smallest time scale [s]
   real               :: urb_ns_tau     ! current time scale [s]
   real, allocatable  :: urb_ns_f(:)    ! 1/tau in the cells it acts on, else 0
+
+  ! Night with a prescribed SURFACE TEMPERATURE (URB_NIGHT_SURFACE_T yes,
+  ! 2026-12-27; a prescribed negative flux cools a decoupled first cell
+  ! without limit).  From sunset the surfaces (ground, roofs; walls with
+  ! the factor urb_nt_fw) tend to T_s = T_0 - dT_s * min(1, t_n / ramp),
+  ! t_n time after sunset, T_0 the T of the first cell of each face at
+  ! sunset (canopy: of each cell), so every surface starts in equilibrium
+  ! with its own air (the air at the roofs is warmer than at the ground in
+  ! a stable profile).  T_0 is not in the backup: a restart in the night
+  ! takes it from the restart.  The flux is a bulk law
+  !   q = rho c_p C_h |U_1| (T_s - T_1),  C_h = (kappa / ln(z_1/z_0))^2 f(Ri)
+  !   Ri = g beta z_1 (T_1 - T_s) / |U_1|^2,  f = 1 / (1 + 10 Ri) (Ri > 0)
+  ! with T_1, |U_1| (tangential) and z_1 (wall distance) of the first cell.
+  ! Canopy: the same law as an implicit volume sink with the wall and roof
+  ! areas per volume and the reference distance urb_nt_z1.
+  logical            :: urb_nt         ! night law with surface temperature
+  logical            :: urb_nt_on      ! it acts in this time step
+  real               :: urb_nt_dts     ! T_ref - T_s at the end of the ramp [K]
+  real               :: urb_nt_ramp    ! ramp [s]
+  real               :: urb_nt_fw      ! walls: fraction of dT_s
+  real               :: urb_nt_z0      ! roughness length of the law [m]
+  real               :: urb_nt_z1      ! canopy: distance of the air [m]
+  real               :: urb_nt_umin    ! smallest |U_1| [m/s]
+  logical            :: urb_nt_set = .false.   ! T_0 stored
+  real, allocatable  :: urb_nt_t0f(:)  ! T_0 of the boundary faces
+  real, allocatable  :: urb_nt_t0c(:)  ! T_0 of the cells (canopy)
+  real               :: urb_nt_dd      ! current T_0 - T_s of ground, roofs
+  real               :: urb_nt_dd_w    ! current T_0 - T_s of walls
+
+  ! Heating of the buildings (URB_HEATING yes, 2026-12-27), day and night:
+  ! heat loss from the interior at urb_ht_tin through the envelope,
+  !   walls (incl. windows): q = (U_w + U_v) (T_in - T_air) per wall area
+  !   roofs:                 q =  U_r        (T_in - T_air) per roof area
+  ! U_v = rho c_p ACH/3600 * b/4 is the ventilation loss (air changes per
+  ! hour ACH, building volume per wall area b/4) released at the walls.
+  ! City: added to the flux of the BUILDING_WALLS faces with T_air of the
+  ! first cell; canopy: implicit volume source with the wall and roof
+  ! areas per volume (same weights as the other canopy heat sources).
+  logical            :: urb_ht         ! heating of the buildings on
+  real               :: urb_ht_tin     ! interior temperature [deg C]
+  real               :: urb_ht_uw      ! U of walls incl. windows [W/m^2K]
+  real               :: urb_ht_ur      ! U of roofs [W/m^2K]
+  real               :: urb_ht_ach     ! air changes per hour [1/h]
+  real               :: urb_ht_t0      ! heating starts at this time [s]
 
   ! Canopy (porosity) model of the buildings on a flat mesh (Force.f90,
   ! Source.f90): drag and equivalent heat sources below urb_cn_h.  The

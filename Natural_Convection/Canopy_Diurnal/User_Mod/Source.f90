@@ -25,7 +25,7 @@
 !----------------------------------[Locals]------------------------------------!
   type(Grid_Type), pointer :: Grid
   integer                  :: c, sc
-  real                     :: rc
+  real                     :: rc, cw, cr, u_c, ts_w, ts_r
 !==============================================================================!
 
   ! Take aliases
@@ -58,6 +58,40 @@
         a_matrix % val(a_matrix % dia(c)) = a_matrix % val(a_matrix % dia(c)) &
                                           + rc
         b_vector(c) = b_vector(c) + rc * User_Mod_Urban_T_Init(Grid % zc(c))
+      end do
+    end if
+    ! Night law with the surface temperature, canopy walls and roofs:
+    ! implicit sink rho c_p C_h |U| A (T_s - T) per volume, A the wall and
+    ! roof areas per volume (same weights as the daytime heat sources)
+    if(urb_canopy .and. urb_nt_on) then
+      do c = Cells_In_Domain()
+        if(urb_cn_fz(c) <= 0.0 .and. urb_cn_fr(c) <= 0.0) cycle
+        u_c = sqrt(Flow % u % n(c)**2 + Flow % v % n(c)**2 + Flow % w % n(c)**2)
+        rc = Flow % density(c) * Flow % capacity(c) * Grid % vol(c)
+        ts_w = urb_nt_t0c(c) - urb_nt_dd_w
+        ts_r = urb_nt_t0c(c) - urb_nt_dd
+        cw = rc * 4.0 * urb_cn_lf / urb_cn_h * urb_cn_fz(c)                &
+           * User_Mod_Urban_Transfer(Flow, urb_nt_z1,                    &
+                                     Flow % t % n(c) - ts_w, u_c)
+        cr = rc * urb_cn_lp / urb_cn_roof_d * urb_cn_fr(c)                 &
+           * User_Mod_Urban_Transfer(Flow, urb_nt_z1,                    &
+                                     Flow % t % n(c) - ts_r, u_c)
+        a_matrix % val(a_matrix % dia(c)) = a_matrix % val(a_matrix % dia(c)) &
+                                          + cw + cr
+        b_vector(c) = b_vector(c) + cw * ts_w + cr * ts_r
+      end do
+    end if
+    ! Heating of the buildings, canopy: implicit volume source
+    if(urb_canopy .and. urb_ht .and. Time % Get_Time() >= urb_ht_t0) then
+      do c = Cells_In_Domain()
+        if(urb_cn_fz(c) <= 0.0 .and. urb_cn_fr(c) <= 0.0) cycle
+        cw = Grid % vol(c) * (                                             &
+             4.0 * urb_cn_lf / urb_cn_h * urb_cn_fz(c)                       &
+           * (urb_ht_uw + User_Mod_Urban_U_Vent(Flow, c))                    &
+           + urb_cn_lp / urb_cn_roof_d * urb_cn_fr(c) * urb_ht_ur )
+        a_matrix % val(a_matrix % dia(c)) = a_matrix % val(a_matrix % dia(c)) &
+                                          + cw
+        b_vector(c) = b_vector(c) + cw * urb_ht_tin
       end do
     end if
     ! Night sink (cells and 1/tau chosen in Beginning_Of_Time_Step)
@@ -218,6 +252,8 @@
                                 .true.)
   call Control % Read_Real_Item('URB_GAMMA',     0.0198, urb_gamma,   .true.)
   call Control % Read_Real_Item('URB_Z_INV_TOP', 400.0,  urb_z_inv_top, .true.)
+  call Control % Read_Real_Item('URB_GROUND_INV_DT', 0.0, urb_gi_dt, .true.)
+  call Control % Read_Real_Item('URB_GROUND_INV_H',  0.0, urb_gi_h,  .true.)
   call Control % Read_Real_Item('URB_GAMMA_ABOVE', 0.0033, urb_gamma_above,  &
                                 .true.)
   call Control % Read_Real_Item('URB_NOISE',       0.1,  urb_noise,   .true.)
@@ -240,6 +276,25 @@
   call Control % Read_Real_Item('URB_DIURNAL_OUTPUT_INTERVAL', 60.0,      &
                                 urb_dc_int, .true.)
   call Control % Read_Real_Item('URB_RELAX_TAU',   -1.0, urb_rx_tau,   .true.)
+  call Control % Read_Char_Item('URB_NIGHT_SURFACE_T', 'no', answer, .true.)
+  call String % To_Upper_Case(answer)
+  urb_nt = answer .eq. 'YES' .and. urb_dc
+  urb_nt_on = .false.
+  call Control % Read_Real_Item('URB_NIGHT_DT_SURFACE',  5.0, urb_nt_dts,  .true.)
+  call Control % Read_Real_Item('URB_NIGHT_RAMP',     3600.0, urb_nt_ramp, .true.)
+  call Control % Read_Real_Item('URB_NIGHT_WALL_FACTOR', 0.5, urb_nt_fw,   .true.)
+  call Control % Read_Real_Item('URB_NIGHT_Z0',          0.1, urb_nt_z0,   .true.)
+  call Control % Read_Real_Item('URB_NIGHT_Z1',          2.5, urb_nt_z1,   .true.)
+  call Control % Read_Real_Item('URB_NIGHT_U_MIN',       0.1, urb_nt_umin, .true.)
+  urb_nt_dd = 0.0;  urb_nt_dd_w = 0.0
+  call Control % Read_Char_Item('URB_HEATING', 'no', answer, .true.)
+  call String % To_Upper_Case(answer)
+  urb_ht = answer .eq. 'YES'
+  call Control % Read_Real_Item('URB_HEAT_T_IN',   20.0, urb_ht_tin, .true.)
+  call Control % Read_Real_Item('URB_HEAT_U_WALLS', 1.9, urb_ht_uw,  .true.)
+  call Control % Read_Real_Item('URB_HEAT_U_ROOFS', 0.8, urb_ht_ur,  .true.)
+  call Control % Read_Real_Item('URB_HEAT_ACH',     0.5, urb_ht_ach, .true.)
+  call Control % Read_Real_Item('URB_HEAT_START',   0.0, urb_ht_t0,  .true.)
   call Control % Read_Char_Item('URB_NIGHT_SINK', 'no', answer, .true.)
   call String % To_Upper_Case(answer)
   urb_ns = answer .eq. 'YES' .and. urb_dc

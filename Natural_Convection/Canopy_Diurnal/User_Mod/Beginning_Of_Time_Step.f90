@@ -115,6 +115,49 @@
     end if
   end if
 
+  !------------------------------------------------------------------!
+  !   Night law with the surface temperature: T_ref at the first     !
+  !   step of the night, then T_s with the ramp (see Types.f90)      !
+  !------------------------------------------------------------------!
+  urb_nt_on = .false.
+  if(urb_nt) then
+    if(.not. (h >= urb_dc_rise .and. h < urb_dc_set)) then
+      urb_nt_on = .true.
+      if(.not. urb_nt_set) then
+        if(.not. allocated(urb_nt_t0f)) allocate(urb_nt_t0f(Grid % n_faces))
+        if(.not. allocated(urb_nt_t0c))  &
+          allocate(urb_nt_t0c(-Grid % n_bnd_cells:Grid % n_cells))
+        urb_nt_t0c(:) = t % n(:)
+        urb_nt_t0f(:) = 0.0
+        e_ex = 0.0;  a_gr = 0.0
+        do s = 1, Grid % n_faces
+          urb_nt_t0f(s) = t % n(Grid % faces_c(1,s))
+        end do
+        do reg = Boundary_Regions()
+          if(Grid % region % name(reg) .eq. 'GROUND') then
+            do s = Faces_In_Region(reg)
+              if(Cell_In_This_Proc(Grid % faces_c(1,s))) then
+                e_ex = e_ex + urb_nt_t0f(s) * Grid % s(s)
+                a_gr = a_gr + Grid % s(s)
+              end if
+            end do
+          end if
+        end do
+        call Global % Sum_Real(e_ex);  call Global % Sum_Real(a_gr)
+        urb_nt_set = .true.
+        if(First_Proc()) print '(a,f9.4)',                                &
+          ' # Night with the surface temperature: T_0 stored, mean over'// &
+          ' the ground = ', e_ex / max(a_gr, TINY)
+      end if
+      h_n = modulo(h - urb_dc_set, 24.0)
+      r   = min(1.0, h_n * 3600.0 / max(urb_nt_ramp, TINY))
+      urb_nt_dd   = urb_nt_dts * r
+      urb_nt_dd_w = urb_nt_fw * urb_nt_dts * r
+    else
+      urb_nt_set = .false.
+    end if
+  end if
+
   ! Heat fluxes of the roofs and walls
   do reg = Boundary_Regions()
     if(Grid % region % name(reg) .eq. 'BUILDING_WALLS') then
@@ -123,8 +166,19 @@
         if(abs(Grid % sz(s)) > 0.9 * Grid % s(s)) then
           t % q(c2) = urb_q_roofs * urb_dc_sig
           turb % z_o(c2) = urb_z0_roofs
+          if(urb_nt_on) t % q(c2) = User_Mod_Urban_Q_Night(Flow, s,           &
+                                      urb_nt_t0f(s) - urb_nt_dd)
+          if(urb_ht .and. Time % Get_Time() >= urb_ht_t0)                        &
+            t % q(c2) = t % q(c2) + urb_ht_ur                         &
+                   * (urb_ht_tin - t % n(Grid % faces_c(1,s)))
         else
           t % q(c2) = urb_q_walls * urb_dc_sig
+          if(urb_nt_on) t % q(c2) = User_Mod_Urban_Q_Night(Flow, s,           &
+                                      urb_nt_t0f(s) - urb_nt_dd_w)
+          if(urb_ht .and. Time % Get_Time() >= urb_ht_t0)                        &
+            t % q(c2) = t % q(c2)                                              &
+                   + (urb_ht_uw + User_Mod_Urban_U_Vent(Flow, Grid % faces_c(1,s))) &
+                   * (urb_ht_tin - t % n(Grid % faces_c(1,s)))
         end if
       end do
     end if
@@ -136,6 +190,9 @@
       do s = Faces_In_Region(reg)
         c2 = Grid % faces_c(2,s)
         t % q(c2) = urb_q_ground * (1.0 - urb_cn_lp) * urb_dc_sig_g
+        if(urb_nt_on) t % q(c2) = (1.0 - urb_cn_lp)                          &
+                                * User_Mod_Urban_Q_Night(Flow, s,           &
+                                    urb_nt_t0f(s) - urb_nt_dd)
       end do
     end if
     ! Ground of a city (wall_flux in the control file is the daytime peak)
@@ -144,6 +201,8 @@
       do s = Faces_In_Region(reg)
         c2 = Grid % faces_c(2,s)
         t % q(c2) = urb_q_ground * urb_dc_sig_g
+        if(urb_nt_on) t % q(c2) = User_Mod_Urban_Q_Night(Flow, s,           &
+                                    urb_nt_t0f(s) - urb_nt_dd)
       end do
     end if
   end do
@@ -169,6 +228,25 @@
                    * (  (  urb_dc_sig   * urb_cn_qv_w                       &
                          + urb_dc_sig_g * urb_cn_qv_g) * urb_cn_fz(c)       &
                       + urb_dc_sig * urb_cn_qv_r * urb_cn_fr(c) )
+      ! night law of the canopy walls and roofs (as in Source.f90)
+      if(urb_canopy .and. urb_nt_on) then
+        r = sqrt(Flow % u % n(c)**2 + Flow % v % n(c)**2 + Flow % w % n(c)**2)
+        q_vol = q_vol + Flow % density(c) * Flow % capacity(c) * Grid % vol(c) &
+          * (  4.0 * urb_cn_lf / urb_cn_h * urb_cn_fz(c)                       &
+             * User_Mod_Urban_Transfer(Flow, urb_nt_z1,                        &
+                 t % n(c) - (urb_nt_t0c(c) - urb_nt_dd_w), r)                  &
+             * (urb_nt_t0c(c) - urb_nt_dd_w - t % n(c))                        &
+             + urb_cn_lp / urb_cn_roof_d * urb_cn_fr(c)                        &
+             * User_Mod_Urban_Transfer(Flow, urb_nt_z1,                        &
+                 t % n(c) - (urb_nt_t0c(c) - urb_nt_dd), r)                    &
+             * (urb_nt_t0c(c) - urb_nt_dd - t % n(c)) )
+      end if
+      if(urb_canopy .and. urb_ht .and. Time % Get_Time() >= urb_ht_t0)      &
+        q_vol = q_vol + Grid % vol(c)                                        &
+          * (urb_ht_tin - t % n(c)) * (                                        &
+             4.0 * urb_cn_lf / urb_cn_h * urb_cn_fz(c)                         &
+           * (urb_ht_uw + User_Mod_Urban_U_Vent(Flow, c))                      &
+           + urb_cn_lp / urb_cn_roof_d * urb_cn_fr(c) * urb_ht_ur )
       if(urb_ns) q_ns = q_ns - rc * urb_ns_f(c)                          &
                    * (t % n(c) - User_Mod_Urban_T_Init(Grid % zc(c)))
       d_min = min(d_min, t % n(c) - User_Mod_Urban_T_Init(Grid % zc(c)))
@@ -224,6 +302,80 @@
   end subroutine
 
 !==============================================================================!
+  real function User_Mod_Urban_U_Vent(Flow, c)
+!------------------------------------------------------------------------------!
+!   Ventilation loss of a heated building per wall area as a U [W/m^2K]:       !
+!   rho c_p ACH/3600 times the building volume per wall area, b/4.            !
+!------------------------------------------------------------------------------!
+  implicit none
+!---------------------------------[Arguments]----------------------------------!
+  type(Field_Type) :: Flow
+  integer          :: c
+!==============================================================================!
+
+  User_Mod_Urban_U_Vent = Flow % density(c) * Flow % capacity(c)             &
+                        * urb_ht_ach / 3600.0 * 0.25 * urb_cn_b
+
+  end function
+
+!==============================================================================!
+  real function User_Mod_Urban_Transfer(Flow, z1, dt, u1)
+!------------------------------------------------------------------------------!
+!   Transfer velocity C_h |U_1| [m/s] of the night law (see Types.f90):        !
+!   neutral C_h from the log law with z_0 = z_0h = URB_NIGHT_Z0, reduced in    !
+!   stable stratification (dt = T_1 - T_s > 0) with the long-tail function    !
+!   f = 1 / (1 + 10 Ri) (Louis-type, avoids a full decoupling at weak wind).  !
+!------------------------------------------------------------------------------!
+  implicit none
+!---------------------------------[Arguments]----------------------------------!
+  type(Field_Type) :: Flow
+  real             :: z1, dt, u1
+!-----------------------------------[Locals]-----------------------------------!
+  real :: u, c_hn, ri
+!==============================================================================!
+
+  u    = max(u1, urb_nt_umin)
+  c_hn = (0.41 / log(max(z1, 1.01 * urb_nt_z0) / urb_nt_z0))**2
+  ri   = 9.81 * Flow % beta * z1 * dt / u**2
+  if(ri > 0.0) c_hn = c_hn / (1.0 + 10.0 * ri)
+  User_Mod_Urban_Transfer = c_hn * u
+
+  end function
+
+!==============================================================================!
+  real function User_Mod_Urban_Q_Night(Flow, s, ts)
+!------------------------------------------------------------------------------!
+!   Heat flux [W/m^2] into the fluid of the boundary face s with the night    !
+!   law, surface temperature ts: q = rho c_p C_h |U_1| (T_s - T_1), with T_1,  !
+!   the tangential |U_1| and the wall distance of the first cell.              !
+!------------------------------------------------------------------------------!
+  implicit none
+!---------------------------------[Arguments]----------------------------------!
+  type(Field_Type), target :: Flow
+  integer                  :: s
+  real                     :: ts
+!-----------------------------------[Locals]-----------------------------------!
+  type(Grid_Type), pointer :: Grid
+  integer                  :: c1
+  real                     :: nx, ny, nz, un, ut, t1
+!==============================================================================!
+
+  Grid => Flow % pnt_grid
+  c1 = Grid % faces_c(1,s)
+  nx = Grid % sx(s) / Grid % s(s)
+  ny = Grid % sy(s) / Grid % s(s)
+  nz = Grid % sz(s) / Grid % s(s)
+  un = Flow % u % n(c1) * nx + Flow % v % n(c1) * ny + Flow % w % n(c1) * nz
+  ut = sqrt(max(0.0, Flow % u % n(c1)**2 + Flow % v % n(c1)**2             &
+                   + Flow % w % n(c1)**2 - un**2))
+  t1 = Flow % t % n(c1)
+  User_Mod_Urban_Q_Night = Flow % density(c1) * Flow % capacity(c1)          &
+      * User_Mod_Urban_Transfer(Flow, Grid % wall_dist(c1), t1 - ts, ut)    &
+      * (ts - t1)
+
+  end function
+
+!==============================================================================!
   real function User_Mod_Urban_T_Init(z)
 !------------------------------------------------------------------------------!
 !   Initial temperature profile                                                !
@@ -237,6 +389,8 @@
       + urb_gamma_below * min(max(z, 0.0), urb_z_inv)                        &
       + urb_gamma       * max(0.0, min(z, urb_z_inv_top) - urb_z_inv)        &
       + urb_gamma_above * max(0.0, z - urb_z_inv_top)
+  if(urb_gi_h > 0.0) User_Mod_Urban_T_Init = User_Mod_Urban_T_Init          &
+      - urb_gi_dt * max(0.0, 1.0 - max(z, 0.0) / urb_gi_h)
 
   end function
 
