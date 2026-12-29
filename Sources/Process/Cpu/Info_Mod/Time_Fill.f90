@@ -28,24 +28,20 @@
     write(Info % time % line(2)(55:65), '(a11)')    'Time step :'
     write(Info % time % line(2)(67:72),  '(i6)')    n
 
-    ! Write simulation time; from one hour on (long simulations, such ...
-    ! ... as diurnal cycles) in hours, minutes and seconds, like the ...
-    ! ... wall-clock time below
+    ! Write simulation time in hours, minutes and seconds, like the ...
+    ! ... wall-clock time below (small tolerance against round-off, ...
+    ! ... so that 59.9999 s is shown as one minute)
     write(Info % time % line(4)(45:61),    '(a17)')  'Simulation time :'
-    if(sim_time < 3600.0) then
-      write(Info % time % line(4)(63:71), '(1pe9.3)')  sim_time
-      write(Info % time % line(4)(73:83),    '(a11)')  '[s]'
-    else
-      hours   = floor(  sim_time  / 3600.0 )
-      minutes = floor( (sim_time - 3600.0 * hours) / 60.0)
-      seconds = floor(  sim_time - 3600.0 * hours - 60.0 * minutes )
-      write(Info % time % line(4)(63:65), '(i3.3)')  hours
-      write(Info % time % line(4)(66:66),   '(a1)')  ':'
-      write(Info % time % line(4)(67:68), '(i2.2)')  minutes
-      write(Info % time % line(4)(69:69),   '(a1)')  ':'
-      write(Info % time % line(4)(70:71), '(i2.2)')  seconds
-      write(Info % time % line(4)(73:83),  '(a11)') '[hhh:mm:ss]'
-    end if
+    seconds = floor(sim_time + 1.0e-6)
+    hours   = seconds / 3600
+    minutes = (seconds - 3600 * hours) / 60
+    seconds =  seconds - 3600 * hours - 60 * minutes
+    write(Info % time % line(4)(63:65), '(i3.3)')  hours
+    write(Info % time % line(4)(66:66),   '(a1)')  ':'
+    write(Info % time % line(4)(67:68), '(i2.2)')  minutes
+    write(Info % time % line(4)(69:69),   '(a1)')  ':'
+    write(Info % time % line(4)(70:71), '(i2.2)')  seconds
+    write(Info % time % line(4)(73:83),  '(a11)') '[hhh:mm:ss]'
 
     ! Write wall-clock time
     write(Info % time % line(5)(45:61), '(a17)') 'Wall-clock time :'
