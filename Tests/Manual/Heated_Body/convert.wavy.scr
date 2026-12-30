@@ -1,0 +1,20 @@
+# Grid name with extension
+wavy.msh
+
+# Dual grid?
+no
+
+# Boundary-layer regions (or skip)
+skip
+
+# Geometrical scaling
+skip
+
+# Boundary cell centers' positions
+2
+
+# Periodicity
+skip
+
+# Wall distance
+4

@@ -1,0 +1,132 @@
+Heated body in a laminar cross flow - heat transfer coefficient with CFD
+========================================================================
+
+Two-dimensional (one cell thick) flow of air around a heated body at
+Re = U D / nu = 100 and Pr = 0.71.  The setup is dimensionless:
+
+  D = U = rho = cp = 1,  mu = 1/Re = 0.01,  lambda = mu / Pr = 0.01408
+  T_wall = 1,  T_inf = 0
+
+so the Nusselt number follows directly from the wall temperature gradient.
+
+Bodies (SHAPE in body.geo):
+
+  1  circular cylinder, D = 1            (validation, correlations exist)
+  2  square cylinder
+  3  ellipse 2 x 1
+  4  arbitrary closed spline (user given points)
+  5  wavy cylinder r = R (1 + EPS cos(N_WAVES phi)), mean D = 1
+
+The last part of the domain (x > 22) is a structured strip, see the comment
+in body.geo for the reason.  Both control files use a convective outlet.
+
+Files
+-----
+
+  body.geo                 geometry and mesh (gmsh), SHAPE selects the body
+  convert.cylinder.scr     answers to Convert for the two meshes
+  convert.wavy.scr
+  control.cylinder         Re = 100, Pr = 0.71, PISO, dt = 0.004,
+  control.wavy             40000 time steps (t U / D = 160)
+  User_Mod/                surface averaged and local Nusselt number
+  analyze.py               mean Nu, Strouhal number, plots of Nu(t), Nu(theta)
+  animate.py               animation of the thermal vortex street (ParaView)
+
+Running
+-------
+
+Meshes (from this directory, with T-Flows' Binaries in the PATH):
+
+  gmsh -3 -format msh41 -setnumber SHAPE 1 body.geo -o cylinder.msh
+  gmsh -3 -format msh41 -setnumber SHAPE 5 body.geo -o wavy.msh
+  Convert < convert.cylinder.scr
+  Convert < convert.wavy.scr
+  Divide cylinder 8
+  Divide wavy 8
+
+Process with the user functions (in Sources/Process/Cpu):
+
+  make MPI=yes DIR_CASE=../../../Tests/Manual/Heated_Body
+
+The make command copies the case's User_Mod into Sources/Process/Cpu/User_Mod;
+restore it with "git checkout -- Sources/Process/Cpu/User_Mod" afterwards.
+
+Simulation, one body at a time in this directory:
+
+  cp control.cylinder control      (or control.wavy)
+  mpirun -np 8 Process
+
+To run both at the same time, run each in its own directory which links the
+grid files (both read the file "control"):
+
+  mkdir Run_Cylinder; cd Run_Cylinder
+  ln -s ../cylinder.cfn ../cylinder.dim .
+  for i in 1 2 3 4 5 6 7 8; do
+    mkdir -p Sub/$i; ln -s ../../../Sub/$i/cylinder.cfn ../../../Sub/$i/cylinder.dim Sub/$i/
+  done
+  cp ../control.cylinder control
+  mpirun -np 8 Process
+
+One run of 40000 time steps on 33000 cells takes about one hour on 8 cores.
+Results are saved every 1250 and backups every 5000 time steps.  Do not run
+more MPI processes than there are cores: with 24 processes on 16 cores, the
+runs were slowed down some 25 times.
+
+Continuing a simulation
+-----------------------
+
+In "control", set NUMBER_OF_TIME_STEPS to the last time step wanted (it counts
+from the start, not from the backup) and uncomment LOAD_BACKUP_NAME with the
+backup to start from, for example:
+
+  NUMBER_OF_TIME_STEPS     43000
+  LOAD_BACKUP_NAME  wavy-ts040000.backup
+
+A running simulation stops cleanly, with a backup, when a file "exit_now" is
+created in its directory.
+
+Output (User_Mod)
+-----------------
+
+  <name>-nu.dat              surface averaged Nu(t)   (End_Of_Time_Step.f90)
+  <name>-nu-local-ts*.dat    local Nu(theta)          (Save_Results.f90)
+
+with q_w = lambda (T_w - T_P) / d_n,  h = q_w / (T_w - T_inf),
+Nu = h D / lambda, and d_n the normal distance of the wall cell centre.
+The surface average is the area weighted sum over the faces of the body.
+
+Post-processing:
+
+  python3 analyze.py cylinder [t_start]
+
+prints the time averaged Nu, its rms and the Strouhal number (from v at
+monitoring point 1) and plots Nu(t) and the time averaged Nu(theta).
+
+Animation: continue both bodies from their backups for 3000 time steps
+(about two shedding periods) with RESULTS_SAVE_INTERVAL 25, in directories
+Anim_cylinder and Anim_wavy, then
+
+  pvpython --force-offscreen-rendering animate.py Anim_cylinder Anim_wavy
+
+writes the frames and a GIF to Animation/.  ParaView 5.10 from Ubuntu 22.04
+cannot read T-Flows' .vtu files with the updated libexpat ("not well-formed
+(invalid token)"); use an official ParaView binary from paraview.org.
+
+Results
+-------
+
+Time averaged over t U / D = 60 - 160, Re = 100, Pr = 0.71:
+
+  body                Nu (on mean D)   St
+  circular cylinder        5.18       0.170
+  wavy cylinder            4.91       0.160   (N_WAVES = 8, EPS = 0.06)
+
+Reference values for the circular cylinder:
+
+  Churchill-Bernstein   Nu = 5.18
+  Hilpert               Nu = 5.21
+  Zukauskas             Nu = 4.49
+  Strouhal number       St = 0.164 (Williamson)
+
+The wavy cylinder has a 5.5 % larger surface but a 5.3 % smaller mean h, so
+both bodies give off practically the same heat per unit length.

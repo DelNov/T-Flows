@@ -1,0 +1,97 @@
+#-------------------------------------------------------------------------------
+#  Heated body in cross flow, laminar, Re = U D / nu = 100, Pr = 0.71
+#
+#  Dimensionless setup: D = U = rho = cp = 1, T_wall = 1, T_inf = 0
+#    viscosity    = 1 / Re  = 0.01
+#    conductivity = mu / Pr = 0.01408
+#  so that Nu = h D / lambda follows directly from the wall temperature
+#  gradient (see User_Mod/End_Of_Time_Step.f90).
+#
+#  Copy to "control" and change PROBLEM_NAME to switch between the bodies.
+#-------------------------------------------------------------------------------
+  PROBLEM_NAME    cylinder
+  HEAT_TRANSFER   yes
+
+  TIME_STEP                 0.004
+  NUMBER_OF_TIME_STEPS     40000
+
+  RESULTS_SAVE_INTERVAL     1250
+  BACKUP_SAVE_INTERVAL      5000
+
+#  LOAD_BACKUP_NAME  cylinder-ts020000.backup
+
+#-------------------
+# Monitoring points
+#-------------------
+  NUMBER_OF_MONITORING_POINTS   2
+    MONITORING_POINT_001   2.0  0.5  0.05
+    MONITORING_POINT_002   5.0  0.0  0.05
+
+#-----------------
+# Physical models
+#-----------------
+  MASS_DENSITY           1.0
+  DYNAMIC_VISCOSITY      0.01
+  THERMAL_CONDUCTIVITY   0.01408
+  HEAT_CAPACITY          1.0
+
+  TURBULENCE_MODEL       none
+
+#----------------------
+# Numerical parameters
+#----------------------
+  PRESSURE_MOMENTUM_COUPLING    piso
+  NUMBER_OF_PISO_CORRECTIONS    5
+  PISO_TOLERANCE                1.0e-4
+
+  SIMPLE_UNDERRELAXATION_FOR_MOMENTUM   1.0
+  SIMPLE_UNDERRELAXATION_FOR_PRESSURE   1.0
+  SIMPLE_UNDERRELAXATION_FOR_ENERGY     1.0
+
+  TIME_INTEGRATION_SCHEME     parabolic
+
+  ADVECTION_SCHEME_FOR_MOMENTUM   central
+  ADVECTION_SCHEME_FOR_ENERGY     smart
+
+#------------------------
+# Linear solver settings
+#------------------------
+  TOLERANCE_FOR_MOMENTUM_SOLVER    1.e-6
+  TOLERANCE_FOR_PRESSURE_SOLVER    1.e-6
+  TOLERANCE_FOR_ENERGY_SOLVER      1.e-7
+  MAX_ITERATIONS_FOR_PRESSURE_SOLVER   300
+
+#--------------------
+# Initial conditions
+#--------------------
+  INITIAL_CONDITION
+    VARIABLES    u    v    w    t
+    VALUES       1.0  0.0  0.0  0.0
+
+#---------------------
+# Boundary conditions
+#---------------------
+  BOUNDARY_CONDITION    inlet
+    TYPE                inflow
+    VARIABLES           u    v    w    t
+    VALUES              1.0  0.0  0.0  0.0
+
+  BOUNDARY_CONDITION    outlet
+    TYPE                convective
+    VARIABLES           u    v    w    t
+    VALUES              0.0  0.0  0.0  0.0
+
+  BOUNDARY_CONDITION    bottom_top
+    TYPE                symmetry
+    VARIABLES           u    v    w    t
+    VALUES              0.0  0.0  0.0  0.0
+
+  BOUNDARY_CONDITION    front_back
+    TYPE                symmetry
+    VARIABLES           u    v    w    t
+    VALUES              0.0  0.0  0.0  0.0
+
+  BOUNDARY_CONDITION    body
+    TYPE                wall
+    VARIABLES           u    v    w    t
+    VALUES              0.0  0.0  0.0  1.0
