@@ -49,6 +49,7 @@
   real, contiguous,  pointer :: b(:)
   integer                    :: s, c, c1, c2, reg
   real                       :: p_max, p_min, p_nor, p_nor_c, dt, a12
+  real                       :: a12_sum, p_a12, p_mean
 !------------------------------------------------------------------------------!
 !
 !   The form of equations which are being solved:
@@ -135,6 +136,56 @@
   !----------------------------------!
   call Process % Balance_Volume(Flow, Vof)
 
+  !-------------------------------------------------------------------!
+  !   Pressure-weighted (Rhie and Chow like) fluxes at OUTFLOW and    !
+  !   CONVECT boundaries.  Their fluxes come from velocities in the   !
+  !   cell centers, which leaves cells along an outlet unprotected    !
+  !   from pressure-velocity decoupling: on skewed cells there, the   !
+  !   one-sided pressure gradient feeds a checkerboard mode in which  !
+  !   neighboring outlet cells take turns in accelerating out and     !
+  !   in slowing down.  To damp it, add a12 * (p_b - p_mean) to the   !
+  !   flux, where p_b is the boundary pressure extrapolated along     !
+  !   the face normal (along d, the tangential pressure gradient of   !
+  !   the checkerboard would enter the flux on skewed cells) and      !
+  !   p_mean its a12-weighted average over the region.  It vanishes   !
+  !   for pressure uniform along the outlet and doesn't change the    !
+  !   total volume flux through the region.                           !
+  !-------------------------------------------------------------------!
+  do reg = Boundary_Regions()
+    if(Grid % region % type(reg) .eq. OUTFLOW .or.  &
+       Grid % region % type(reg) .eq. CONVECT) then
+      a12_sum = 0.0
+      p_a12   = 0.0
+      do s = Faces_In_Region(reg)
+        c1 = Grid % faces_c(1,s)
+        if(Cell_In_This_Proc(c1)) then
+          a12     = A % fc(s) * M % v_m(c1)
+          a12_sum = a12_sum + a12
+          p_a12   = p_a12   + a12 * P_Normal(s, c1)
+        end if
+      end do
+      call Global % Sum_Reals(a12_sum, p_a12)
+      if(a12_sum > TINY) then
+        p_mean = p_a12 / a12_sum
+        do s = Faces_In_Region(reg)
+          c1 = Grid % faces_c(1,s)
+          a12 = A % fc(s) * M % v_m(c1)
+          v_flux % n(s) = v_flux % n(s) + a12 * (P_Normal(s, c1) - p_mean)
+        end do
+      end if
+    end if
+
+    ! At PRESSURE boundaries the same, but with the prescribed pressure
+    if(Grid % region % type(reg) .eq. PRESSURE) then
+      do s = Faces_In_Region(reg)
+        c1 = Grid % faces_c(1,s)
+        c2 = Grid % faces_c(2,s)
+        a12 = A % fc(s) * M % v_m(c1)
+        v_flux % n(s) = v_flux % n(s) + a12 * (P_Normal(s, c1) - p % b(c2))
+      end do
+    end if
+  end do
+
   !---------------------------------------!
   !   Compute volume fluxes at internal   !
   !    faces with Rhie and Chow method    !
@@ -172,8 +223,12 @@
       ! ... extra diagonal term "a12" below, not by discarding this term.
       b(c1) = b(c1) - v_flux % n(s)
 
+      ! OUTFLOW and CONVECT fluxes depend on pressure too (see the ...
+      ! ... pressure-weighted fluxes above), hence the same term
       if(Grid % Bnd_Cond_Type(c2) .eq. PRESSURE .or.  &
-         Grid % Bnd_Cond_Type(c2) .eq. AMBIENT) then
+         Grid % Bnd_Cond_Type(c2) .eq. AMBIENT  .or.  &
+         Grid % Bnd_Cond_Type(c2) .eq. OUTFLOW  .or.  &
+         Grid % Bnd_Cond_Type(c2) .eq. CONVECT) then
         a12 = A % fc(s) * M % v_m(c1)
         A % val(A % dia(c1)) = A % val(A % dia(c1)) + a12
       end if
@@ -324,5 +379,25 @@
   call Flow % Report_Vol_Balance_Stop()
 
   call Profiler % Stop('Compute_Pressure (without solvers)')
+
+  contains
+
+  !============================================================================!
+    real function P_Normal(s, c1)
+  !----------------------------------------------------------------------------!
+  !   Pressure at boundary face s, extrapolated from cell c1 along the face    !
+  !   normal: p + (grad(p) . n) * (d . n), where (d . n) = |S| / fc            !
+  !----------------------------------------------------------------------------!
+    implicit none
+  !--------------------------------[Arguments]---------------------------------!
+    integer, intent(in) :: s, c1
+  !============================================================================!
+
+    P_Normal = p % n(c1) + (  p % x(c1) * Grid % sx(s)    &
+                            + p % y(c1) * Grid % sy(s)    &
+                            + p % z(c1) * Grid % sz(s) )  &
+                         / A % fc(s)
+
+    end function
 
   end subroutine
