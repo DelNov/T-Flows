@@ -137,8 +137,8 @@
   call Process % Balance_Volume(Flow, Vof)
 
   !-------------------------------------------------------------------!
-  !   Pressure-weighted (Rhie and Chow like) fluxes at OUTFLOW and    !
-  !   CONVECT boundaries.  Their fluxes come from velocities in the   !
+  !   Pressure-weighted (Rhie and Chow like) fluxes at OUTFLOW        !
+  !   boundaries.  Their fluxes come from velocities in the           !
   !   cell centers, which leaves cells along an outlet unprotected    !
   !   from pressure-velocity decoupling: on skewed cells there, the   !
   !   one-sided pressure gradient feeds a checkerboard mode in which  !
@@ -149,11 +149,12 @@
   !   the checkerboard would enter the flux on skewed cells) and      !
   !   p_mean its a12-weighted average over the region.  It vanishes   !
   !   for pressure uniform along the outlet and doesn't change the    !
-  !   total volume flux through the region.                           !
+  !   total volume flux through the region.  CONVECT boundaries are   !
+  !   left out: with it, backflow through them got several times      !
+  !   stronger when vortices were leaving the domain.                 !
   !-------------------------------------------------------------------!
   do reg = Boundary_Regions()
-    if(Grid % region % type(reg) .eq. OUTFLOW .or.  &
-       Grid % region % type(reg) .eq. CONVECT) then
+    if(Grid % region % type(reg) .eq. OUTFLOW) then
       a12_sum = 0.0
       p_a12   = 0.0
       do s = Faces_In_Region(reg)
@@ -175,13 +176,20 @@
       end if
     end if
 
-    ! At PRESSURE boundaries the same, but with the prescribed pressure
+    ! At PRESSURE boundaries the same, but with the prescribed pressure.  ...
+    ! ... Flux is computed anew from velocity in the cell, not from the one ...
+    ! ... set in Balance_Volume: if fluid enters through all the faces, that ...
+    ! ... one is a uniform outflow opposite to velocities in the cells, and ...
+    ! ... with pressure-weighting on top of it, the solution diverges.
     if(Grid % region % type(reg) .eq. PRESSURE) then
       do s = Faces_In_Region(reg)
         c1 = Grid % faces_c(1,s)
         c2 = Grid % faces_c(2,s)
         a12 = A % fc(s) * M % v_m(c1)
-        v_flux % n(s) = v_flux % n(s) + a12 * (P_Normal(s, c1) - p % b(c2))
+        v_flux % n(s) = u % n(c1) * Grid % sx(s)  &
+                      + v % n(c1) * Grid % sy(s)  &
+                      + w % n(c1) * Grid % sz(s)  &
+                      + a12 * (P_Normal(s, c1) - p % b(c2))
       end do
     end if
   end do
@@ -223,12 +231,11 @@
       ! ... extra diagonal term "a12" below, not by discarding this term.
       b(c1) = b(c1) - v_flux % n(s)
 
-      ! OUTFLOW and CONVECT fluxes depend on pressure too (see the ...
+      ! OUTFLOW fluxes depend on pressure too (see the ...
       ! ... pressure-weighted fluxes above), hence the same term
       if(Grid % Bnd_Cond_Type(c2) .eq. PRESSURE .or.  &
          Grid % Bnd_Cond_Type(c2) .eq. AMBIENT  .or.  &
-         Grid % Bnd_Cond_Type(c2) .eq. OUTFLOW  .or.  &
-         Grid % Bnd_Cond_Type(c2) .eq. CONVECT) then
+         Grid % Bnd_Cond_Type(c2) .eq. OUTFLOW) then
         a12 = A % fc(s) * M % v_m(c1)
         A % val(A % dia(c1)) = A % val(A % dia(c1)) + a12
       end if
