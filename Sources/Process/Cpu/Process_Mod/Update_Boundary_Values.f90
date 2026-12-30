@@ -108,6 +108,20 @@
           u % n(c2) = u % n(c1)
           v % n(c2) = v % n(c1)
           w % n(c2) = w % n(c1)
+
+          ! Outflow: on backflow, the extrapolated normal velocity would ...
+          ! ... bring in fluid with the momentum of the cell itself, so ...
+          ! ... nothing upstream would restrain the cell from accelerating ...
+          ! ... inwards.  Keep only the tangential part.
+          if(Grid % region % type(reg) .eq. OUTFLOW) then
+            call Grid % Face_Normal(s, nx, ny, nz)
+            un_c1 = u % n(c1) * nx + v % n(c1) * ny + w % n(c1) * nz
+            if(un_c1 .lt. 0.0) then
+              u % n(c2) = u % n(c1) - un_c1 * nx
+              v % n(c2) = v % n(c1) - un_c1 * ny
+              w % n(c2) = w % n(c1) - un_c1 * nz
+            end if
+          end if
         end do  ! faces
 
       ! Pressure: on outflow, extrapolate as usual.  On backflow, correct ...
