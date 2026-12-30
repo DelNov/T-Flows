@@ -9,7 +9,7 @@
 !------------------------------------------------------------------------------!
 !   Functionality                                                              !
 !                                                                              !
-!   * Preparatory work: Connects a real cell buffer for data handling and      !
+!   * Preparatory work: Allocates a buffer for data handling and               !
 !     sets the plotting precision.                                             !
 !   * Data handling: Based on the 'sweep' stage, it either writes the header   !
 !     data for the variable or the actual scalar values to the file.           !
@@ -21,14 +21,14 @@
 !------------------------------------------------------------------------------!
 !   Workflow                                                                   !
 !                                                                              !
-!   * Buffer connection: A buffer is connected to handle the scalar values.    !
+!   * Buffer allocation: A buffer is allocated to handle the scalar values.    !
 !   * Header writing: In the first sweep, the subroutine writes the XML header !
 !     for the scalar variable, including its name and data type.               !
 !   * Data writing: In the second sweep, it writes the actual scalar values.   !
 !     This includes processing values for either internal or boundary cells    !
 !     based on the 'plot_inside' flag.                                         !
 !   * Closing operations: Finally, it updates the data offset and disconnects  !
-!     the buffer, completing the subroutine's operations.                      !
+!     deallocates the buffer, completing the subroutine's operations.          !
 !------------------------------------------------------------------------------!
   implicit none
 !---------------------------------[Arguments]----------------------------------!
@@ -44,12 +44,10 @@
   integer(SP)               :: data_size
   integer                   :: i, c1, c2, c_f, c_l
   character(SL)             :: str1
-  real, pointer, contiguous :: buffer(:)
+  real, allocatable         :: buffer(:)
 !------------------------[Avoid unused parent warning]-------------------------!
   Unused(Results)
 !==============================================================================!
-
-  call Work % Connect_Real_Cell(buffer)
 
   ! Set precision for plotting (intp and floatp variables)
   call Vtk_Mod_Set_Precision()
@@ -58,6 +56,10 @@
 
   c_f = lbound(val, 1)
   c_l = ubound(val, 1)
+
+  ! Local buffer: boundary cells may outnumber the inside cells (thin
+  ! grids), so cell-sized work arrays from Work_Mod could be too short
+  allocate(buffer(c_l-c_f+1))
 
   ! Header
   if(sweep .eq. 1) then
@@ -119,6 +121,6 @@
     data_offset = data_offset + SP
   end if
 
-  call Work % Disconnect_Real_Cell(buffer)
+  deallocate(buffer)
 
   end subroutine
