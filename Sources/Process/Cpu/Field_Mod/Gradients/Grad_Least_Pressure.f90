@@ -44,7 +44,7 @@
   type(Grid_Type), pointer :: Grid
   integer                  :: s, c, c1, c2, iter, reg
   logical                  :: balanced
-  real                     :: fs, fx_s, fy_s, fz_s
+  real                     :: fs, fx_s, fy_s, fz_s, p_sum, a_sum
   real, contiguous, pointer :: p_res(:), dp_b(:)
 !-----------------------------[Local parameters]-------------------------------!
   integer, dimension(3,3), parameter :: MAP = reshape((/ 1, 4, 5,    &
@@ -105,6 +105,61 @@
       end do
       call Work % Disconnect_Real_Face(dp_b)
     end if
+
+    ! At OUTFLOW boundaries, replace the extrapolated values by their ...
+    ! ... average over the region.  Extrapolated from the cell itself, ...
+    ! ... the boundary value leaves a low pressure in a cell at the ...
+    ! ... outlet with a gradient which accelerates the fluid out of it ...
+    ! ... even more, and the outflow flux, being extrapolated as well, ...
+    ! ... follows.  On skewed cells, this lets spurious sinks and ...
+    ! ... checkerboards grow along the outlet.  With the average, such ...
+    ! ... a low pressure gets a restoring gradient, while pressure which ...
+    ! ... is uniform along the outlet (like in a channel) is unchanged.
+    call Work % Connect_Real_Face(dp_b)
+    dp_b(:) = 0.0
+    do reg = Boundary_Regions()
+      if(Grid % region % type(reg) .eq. OUTFLOW) then
+        p_sum = 0.0
+        a_sum = 0.0
+        do s = Faces_In_Region(reg)
+          c1 = Grid % faces_c(1,s)
+          c2 = Grid % faces_c(2,s)
+          if(Cell_In_This_Proc(c1)) then
+            p_sum = p_sum + p % n(c2) * Grid % s(s)
+            a_sum = a_sum + Grid % s(s)
+          end if
+        end do
+        call Global % Sum_Reals(p_sum, a_sum)
+        if(a_sum > TINY) then
+          do s = Faces_In_Region(reg)
+            c2 = Grid % faces_c(2,s)
+            dp_b(s) = p_sum / a_sum - p % n(c2)
+          end do
+        end if
+      end if
+    end do
+    call Update_At_Boundaries()
+
+    ! At PRESSURE boundaries, the boundary value is prescribed: p % b for ...
+    ! ... pressure, and zero for its correction (the pressure correction ...
+    ! ... equation keeps it near zero there through its extra diagonal ...
+    ! ... term).  Extrapolated instead, it lets the same spurious sinks ...
+    ! ... and checkerboards grow along the boundary as at OUTFLOW.
+    dp_b(:) = 0.0
+    do reg = Boundary_Regions()
+      if(Grid % region % type(reg) .eq. PRESSURE) then
+        do s = Faces_In_Region(reg)
+          c2 = Grid % faces_c(2,s)
+          if(p % name .eq. 'PP') then
+            dp_b(s) = 0.0 - p % n(c2)
+          else
+            dp_b(s) = p % b(c2) - p % n(c2)
+          end if
+        end do
+      end if
+    end do
+    call Update_At_Boundaries()
+    call Work % Disconnect_Real_Face(dp_b)
 
     ! Refresh buffers for gradient components
     call Grid % Exchange_Cells_Real(p % x)
