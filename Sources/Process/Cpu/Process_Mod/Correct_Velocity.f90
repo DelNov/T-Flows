@@ -102,13 +102,12 @@
   !   Without it the flux of an inflowing PRESSURE face never         !
   !   changes (it is copied back and forth between v_flux and the     !
   !   boundary velocity) and the mismatch stays in the cells next to  !
-  !   the opening.  OUTFLOW and CONVECT faces are corrected the same  !
-  !   way, their fluxes being pressure-weighted in Compute_Pressure.  !
+  !   the opening.  OUTFLOW faces are corrected in the same way,      !
+  !   their fluxes being pressure-weighted in Compute_Pressure.       !
   !------------------------------------------------------------------!
   do reg = Boundary_Regions()
     if(Grid % region % type(reg) .eq. PRESSURE .or.  &
-       Grid % region % type(reg) .eq. OUTFLOW  .or.  &
-       Grid % region % type(reg) .eq. CONVECT) then
+       Grid % region % type(reg) .eq. OUTFLOW) then
       do s = Faces_In_Region(reg)
         c1 = Grid % faces_c(1,s)
         v_flux % n(s) = v_flux % n(s) + pp % n(c1) * A % fc(s) * M % v_m(c1)
